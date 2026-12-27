@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>تحليل أداء التمرين · فاكتف</title>
+<meta name="claude:search" content="Factive exercise form analysis in Arabic. Three simple screens: tap a muscle on the body map, place the phone 2 to 3 metres away, add a video. Then two answers: how close the set came to muscle failure, and how many seconds each lift (A to B) and return (B to A) took. Animated figures show 18 exercises; a coach view holds the detailed angles. Includes a library of 23 muscles. Right-to-left, black and red.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a href="#muscle" class="logo"><img src="logo.png" alt="Factive، البداية"></a><h1>تحليل أداء التمرين</h1>
+  <nav><a href="#library">العضلات</a><button type="button" id="coachBtn" aria-pressed="false">للمدرب</button></nav>
+</div></header>
+<ol id="dots" aria-label="الخطوات"><li data-d="1"><b>1</b>العضلة</li><li data-d="2"><b>2</b>الهاتف</li><li data-d="3"><b>3</b>الفيديو</li></ol>
+<p class="err wrap" id="error" role="alert" hidden></p>
+
+<main>
+<section class="scr" data-s="muscle"><div class="wrap">
+  <h2>اختر العضلة</h2><p class="lead">اضغط عليها في الجسم.</p>
+  <div id="bodies"></div>
+  <p id="mSay" aria-live="polite"></p>
+  <div id="groups" role="group" aria-label="العضلات"></div>
+</div></section>
+
+<section class="scr" data-s="exercise" hidden><div class="wrap">
+  <h2>اختر التمرين</h2><p class="lead" id="exLead"></p>
+  <div id="exCards"></div>
+  <a class="back" href="#muscle">رجوع</a>
+</div></section>
+
+<section class="scr" data-s="phone" hidden><div class="wrap">
+  <h2>أبعِد الهاتف</h2><p class="lead">حتى يظهر جسمك كاملًا في الشاشة.</p>
+  <div class="far">
+    <figure class="photo"><img src="distance.jpg" alt="هاتف على حامل، وعلى بُعد مترين إلى ثلاثة أمتار لاعب يظهر جسمه كاملًا في الشاشة">
+      <svg viewBox="0 0 300 200" aria-hidden="true"><path class="ray" d="M84 177H212"/><path class="tip" d="M91 170L84 177L91 184M205 170L212 177L205 184"/></svg><b>2 إلى 3 أمتار</b></figure>
+    <div class="see"><div class="phoneframe"><svg id="moveBig" role="img"></svg><i id="pace"></i></div>
+      <p><b id="viewSay"></b><span id="viewSub"></span></p></div>
+  </div>
+  <a class="primary big" href="#video">جاهز</a>
+  <a class="back" href="#exercise">رجوع</a>
+  <div class="co card"><h3>إرشادات التصوير للمدرب</h3><div id="guide"></div><p class="note" id="exInfo"></p></div>
+</div></section>
+
+<section class="scr" data-s="video" hidden><div class="wrap">
+  <h2>أضف الفيديو</h2><p class="lead">التمرين: <b id="step2Ex"></b></p>
+  <label class="add" id="drop"><span class="plus" aria-hidden="true"></span><video id="dropVid" muted playsinline preload="metadata"></video>
+    <b id="dropTitle">أضف فيديو</b><small id="dropSub">من الألبوم أو الكاميرا</small>
+    <input type="file" id="file" accept="video/*"></label>
+  <p class="lead small">الفيديو يبقى على جهازك.</p>
+  <button class="primary big co" id="go" disabled>ابدأ التحليل</button>
+  <a class="back" href="#phone">رجوع</a>
+  <div class="co card" id="setup"><details>
+      <summary>خيارات إضافية</summary>
+      <div class="row">
+        <label>الجهة <select id="side"><option value="auto">تلقائي</option><option value="left">اليسرى</option><option value="right">اليمنى</option></select></label>
+        <label>الطول (سم، اختياري) <input type="number" id="heightCm" min="120" max="230" placeholder="—"></label>
+        <label>دقة التحليل <select id="fps"><option value="auto">كل لقطات الفيديو (قراءة سريعة)</option><option value="30">30 لقطة/ث</option><option value="15">سريعة (15 لقطة/ث)</option></select></label>
+        <label>النموذج <select id="model"><option value="heavy">الأدق</option><option value="full">الأسرع</option></select></label>
+      </div>
+      <p class="note">الطول يُستخدم فقط لتقدير سرعة اليد بالسنتيمتر، وهو تقدير تقريبي.</p>
+    </details>
+    <details>
+      <summary>معايير التقييم (قابلة للتعديل من المدرب)</summary>
+      <p class="note"><span id="critNote"></span> تُمنح الدرجة كاملة عند «الحد الكامل»، وصفرًا عند «حد الصفر»، وما بينهما بالتناسب. القيم الافتراضية اجتهادية، وليست معيارًا علميًا معتمدًا، وتُحفظ تعديلاتك لكل تمرين على هذا الجهاز.</p>
+      <div class="grid4" id="settings"></div>
+      <div class="row" style="margin-top:10px"><button id="resetSettings">استعادة القيم الافتراضية</button></div>
+    </details>
+  </div>
+</div></section>
+
+<section class="scr" data-s="run" hidden><div class="wrap">
+  <div id="progress" hidden>
+    <h2 id="progTitle">جارٍ التحضير…</h2>
+    <svg id="moveRun" aria-hidden="true"></svg>
+    <progress id="bar" max="1" value="0"></progress>
+    <p class="lead" id="progNote"></p>
+    <canvas id="procCanvas"></canvas>
+    <button id="cancel" class="back">إلغاء</button>
+  </div>
+</div></section>
+
+<section class="scr light" data-s="result" hidden><div class="wrap"><div id="results" hidden>
+  <div class="card none" id="noCard"><h2 id="noSay"></h2><p id="noSub"></p></div>
+  <div class="card fail" id="failCard">
+    <h2>قربك من الفشل العضلي</h2>
+    <p class="verdict" id="fSay"></p>
+    <div class="zones" id="fZones" role="img"><i></i><i></i><i></i><i></i></div>
+    <div class="ends"><span>بعيد</span><span>فشل عضلي</span></div>
+    <p class="why" id="fWhy"></p><p class="warn" id="fNote"></p>
+  </div>
+  <div class="card" id="tempoCard">
+    <h2>التحكم في السرعة</h2>
+    <p class="verdict" id="tSay"></p>
+    <div class="path" id="tPath"></div>
+    <h3>كل عدّة بالثواني</h3>
+    <div id="repChips"></div>
+    <p class="note" id="tKey"></p>
+  </div>
+  <div class="card next" id="nextCard"><h2>المجموعة القادمة</h2><p id="nSay"></p></div>
+  <p class="warn wide" id="cWarn"></p>
+  <div class="card"><h2>شاهد أداءك</h2>
+<div class="player" id="player"><video id="video" controls playsinline muted></video><canvas id="overlay"></canvas></div>
+    </div>
+  <div class="card dark co"><h2>عضلات هذا التمرين</h2><div id="resMuscles"></div></div>
+    <div class="card noprint" id="repCard">
+      <h2>شارك النتيجة</h2>
+      <p class="note">صورة واحدة فيها النتيجتان، جاهزة للإرسال إلى مدربك.</p>
+      <div class="row">
+        <label>اسمك (اختياري) <input id="repName" type="text" maxlength="40"></label>
+        <label class="co" style="flex:1;min-width:240px">ملاحظة المدرب (اختيارية، تحل محل الملاحظات الآلية) <input id="repNote" type="text" maxlength="400" style="width:100%"></label>
+        <button class="primary" id="repBuild">جهّز الصورة</button>
+        <button id="repSave" class="ext" hidden>تنزيل الصورة</button>
+        <button id="repShare" class="ext" hidden>مشاركة</button>
+      </div>
+      <p class="note" id="repMsg"></p>
+      <img id="repImg" alt="تقرير أداء التمرين" hidden style="max-width:320px;width:100%;border:1px solid var(--line);border-radius:12px;margin-top:8px">
+    </div>
+  <a class="primary big noprint" href="#muscle" id="again">فيديو جديد</a>
+  <div class="co" id="coachBox"><h2 class="coh">تفاصيل للمدرب</h2>
+  <label class="card noprint">تمرين الفيديو (غيّره إن اختير خطأ) <select id="ex"></select></label>
+
+    <div class="card">
+      <div class="stage">
+
+        <aside class="hud">
+          <div style="font-weight:700" id="resTitle"></div>
+          <div class="note">العدّة</div>
+          <div class="big num"><span id="hudRep">—</span><span style="font-size:18px;color:var(--mute)"> / <span id="hudTotal">0</span></span></div>
+          <div class="note" id="hudPhase">&nbsp;</div>
+          <div class="ring"><svg width="120" height="120"><circle cx="60" cy="60" r="52" fill="none" stroke="#e5e7eb" stroke-width="9"/><circle id="ringArc" cx="60" cy="60" r="52" fill="none" stroke="#16a34a" stroke-width="9" stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="327"/></svg><b class="num" id="hudScore">—</b></div>
+          <div class="note" style="text-align:center">الدرجة النهائية للعدّة من 100</div>
+          <div id="hudBars"></div>
+          <div class="live">
+            <div><span id="lbPrimary">الزاوية</span><b class="num" id="lvTheta">—</b></div>
+            <div><span id="lbSecondary">—</span><b class="num" id="lvPhi">—</b></div>
+            <div>ميل الجذع<b class="num" id="lvLean">—</b></div>
+            <div><span id="lbVel">السرعة الزاوية</span><b class="num" id="lvVel">—</b></div>
+          </div>
+        </aside>
+      </div>
+
+      <canvas id="chart"></canvas>
+      <p class="note" id="chartNote"></p>
+    </div>
+
+    <div class="card"><h2>الملخص</h2><div class="cards" id="summary"></div></div>
+    <div class="card"><h2>موثوقية القياس <span class="pill" id="qPill"></span></h2><ul id="quality" style="margin:0;padding-inline-start:20px;font-size:14px"></ul></div>
+    <div class="card"><h2>ملاحظات التحسين</h2><ol id="feedback" style="margin:0;padding-inline-start:22px"></ol>
+      <p class="note">هذه مؤشرات مساعدة للمدرب، وليست بديلًا عن تقييمه. الأداة لا تعرف الوزن المستخدم ولا تكشف الإصابات. القرب من الفشل مقدَّر من بطء الرفع بين أسرع عدّة وآخر عدّة، وهو مستوى تقريبي يختلف من شخص إلى آخر، ولا يصلح إذا تعمّد اللاعب الرفع ببطء. الأزمنة المطلوبة اختيار تدريبي، ويمكنك تغييرها من معايير التقييم.</p></div>
+    <div class="card" id="symCard" hidden><h2>مقارنة الجهتين</h2><div id="symBody"></div></div>
+    <div class="card">
+      <h2>تفاصيل العدّات</h2>
+      <div class="tablewrap"><table id="table"></table></div>
+      <p class="note">الحركة التي يقل مداها عن 60% من المدى المعتاد في المجموعة تُعلَّم «جزئية» وتُستبعد تلقائيًا (مثل حمل البار أو الإمساك بالمقبض). يمكنك تغيير علامة «تُحتسب» لأي صف، فيُعاد حساب الملخص. النجمة * تعني أن الفيديو انتهى قبل اكتمال التوقف الأخير.</p>
+      <div class="row noprint"><button id="csv" class="ext">تنزيل الجدول (CSV)</button><button id="print" class="ext">طباعة التقرير</button></div>
+    </div>
+    <div class="card noprint" id="calCard">
+      <h2>معايرة المدرب</h2>
+      <p class="note">في جدول «تفاصيل العدّات» اختر لكل عدّة «صحيحة» أو «خاطئة» من عمود «تقييم المدرب». التقييمات تُحفظ على هذا الجهاز وتتراكم من فيديو إلى آخر. بعد 5 عدّات صحيحة على الأقل تقترح الأداة حدودًا تجعل ثلاثة أرباع العدّات الصحيحة تنال الدرجة الكاملة في كل معيار، وأنت تقرر اعتمادها.</p>
+      <div id="calBody"></div>
+      <div class="row" style="margin-top:10px">
+        <button id="calPropose">اقترح الحدود من تقييماتي</button>
+        <button id="calExport" class="ext">تصدير الإعدادات</button>
+        <button id="calImportBtn">استيراد إعدادات</button>
+        <button id="calClear">مسح تقييمات هذا التمرين</button>
+        <input type="file" id="calImport" accept="application/json,.json" hidden>
+      </div>
+      <p class="warn" id="calMsg" role="status"></p>
+      <p class="note ext">«تصدير الإعدادات» ينزّل ملفًا فيه حدود كل التمارين وتقييماتك، لتنقله إلى جهاز آخر أو إلى مدرب آخر عبر «استيراد إعدادات».</p>
+    </div>
+    </div>
+</div></div></section>
+
+<section class="scr light" data-s="library" hidden><div class="wrap">
+  <h2>مكتبة العضلات</h2><p class="lead">اضغط على تمرين لتبدأ به.</p>
+  <div id="atlas"></div>
+</div></section>
+</main>
+
+<script src="analysis.js"></script>
+<script src="exercises.js"></script>
+<script src="muscle-shapes.js"></script>
+<script src="muscles.js"></script>
+<script src="moves.js"></script>
+<script src="ui.js"></script>
+<script src="extras.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
