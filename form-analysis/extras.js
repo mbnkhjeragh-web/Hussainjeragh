@@ -218,15 +218,15 @@
     wrap(g, M.names(set.p), mw - 30).slice(0, 2).forEach(function (l, i) { text(l, mx0 + mw / 2, fy + 514 + i * 40, '700 28px', '#fff', 'center'); });
     // the two answers, in the page's own words
     var V = window.FormUI.verdict(res), e = V.e, t = V.t, sy = 945, i, seg = (CW - 60 - 24) / 4;
-    card(Lx, sy, CW, 270); text('قربك من الفشل العضلي', R - 30, sy + 46, '600 26px', '#62666e'); text(V.fail, R - 30, sy + 104, '700 48px', '#000');
-    for (i = 0; i < 4; i++) { g.fillStyle = e.zone !== null && i <= e.zone ? ['#f7b3b0', '#f27f7a', '#f13b3b', '#b51d1d'][i] : '#e2e2df'; g.fillRect(R - 30 - seg - i * (seg + 8), sy + 130, seg, 30); }
-    g.font = '400 25px ' + FONT; g.direction = 'rtl'; wrap(g, V.why, CW - 60).slice(0, 2).forEach(function (l, k) { text(l, R - 30, sy + 204 + k * 38, '400 25px', '#333'); });
-    var ty = sy + 294; card(Lx, ty, CW, 400); text('التحكم في السرعة', R - 30, ty + 46, '600 26px', '#62666e'); text(V.tempo, R - 30, ty + 104, '700 48px', '#000');
-    [['con', V.w[0] + ' (من أ إلى ب)', R - 30], ['ecc', V.w[1] + ' (من ب إلى أ)', R - 30 - 270]].forEach(function (b) {
-      text(b[1], b[2], ty + 170, '400 24px', '#62666e'); text(f(t[b[0]], 1) + ' ث', b[2], ty + 228, '700 50px', t.ok[b[0]] >= t.count * 0.8 ? '#15803d' : '#c81e1e');
+    card(Lx, sy, CW, 270); text('هل تعبت العضلة كفاية؟', R - 30, sy + 46, '600 26px', '#62666e'); text(V.fail, R - 30, sy + 104, '700 48px', '#000');
+    for (i = 0; i < 4; i++) { g.fillStyle = e.zone !== null && i <= e.zone ? V.color : '#e2e2df'; g.fillRect(R - 30 - seg - i * (seg + 8), sy + 130, seg, 30); }
+    g.font = '400 25px ' + FONT; g.direction = 'rtl'; wrap(g, V.left ? 'عدّات بقيت فيك: تقريبًا ' + V.left + '. ' + V.why : V.why, CW - 60).slice(0, 2).forEach(function (l, k) { text(l, R - 30, sy + 204 + k * 38, '400 25px', '#333'); });
+    var ty = sy + 294; card(Lx, ty, CW, 400); text('هل سرعتك صحيحة؟', R - 30, ty + 46, '600 26px', '#62666e'); text(V.tempo, R - 30, ty + 104, '700 48px', '#000');
+    [['con', V.w[0], R - 30], ['ecc', V.w[1], R - 30 - 270]].forEach(function (b) {
+      text(b[1], b[2], ty + 170, '400 24px', '#62666e'); text(f(t[b[0]], 1) + ' ث', b[2], ty + 228, '700 50px', { good: '#15803d', mid: '#b45309', bad: '#c81e1e' }[V.rate(b[0])]);
       text('المطلوب ' + ex.limits[b[0]].full + ' ث أو أكثر', b[2], ty + 270, '400 22px', '#62666e'); if (t.ok[b[0]] < t.count) text('سريع في ' + (t.count - t.ok[b[0]]) + ' من ' + t.count, b[2], ty + 304, '600 22px', '#c81e1e');
     });
-    text('متحكم في ' + t.ok.both + ' من ' + t.count + ' عدّات', R - 30, ty + 350, '600 28px', '#000');
+    text('سرعة صحيحة في ' + t.ok.both + ' من ' + t.count, R - 30, ty + 350, '600 28px', '#000');
     var rs = res.reps.filter(function (r) { return r.include; }), bx = Lx + 30, bw = 400 / rs.length, tall = Math.max.apply(null, rs.map(function (r) { return Math.max(r.con, r.ecc); }).concat(2));
     rs.forEach(function (r, k) {
       var x = bx + k * bw, w = Math.min(22, bw / 2 - 4), hc = 190 * r.con / tall, he = 190 * r.ecc / tall, y0 = ty + 345;
@@ -234,7 +234,7 @@
       text(String(r.n), x + bw / 2, y0 + 30, '400 20px', '#62666e', 'center');
     });
     var ny = ty + 424, note = ($('repNote').value || '').trim(); g.fillStyle = '#14161a'; g.beginPath(); g.roundRect(Lx, ny, CW, 140, 22); g.fill();
-    text(note ? 'ملاحظة المدرب' : 'المجموعة القادمة', R - 30, ny + 40, '600 24px', '#c3c8d0'); g.font = '600 28px ' + FONT; g.direction = 'rtl';
+    text(note ? 'ملاحظة المدرب' : 'المرة القادمة', R - 30, ny + 40, '600 24px', '#c3c8d0'); g.font = '600 28px ' + FONT; g.direction = 'rtl';
     wrap(g, note || V.next, CW - 60).slice(0, 2).forEach(function (l, k) { text(l, R - 30, ny + 82 + k * 40, '600 28px', '#fff'); });
     // footer
     var q = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' }[res.quality.level];

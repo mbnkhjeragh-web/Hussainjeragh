@@ -90,6 +90,7 @@
       var r = s.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
       s.innerHTML = V.draw(s.dataset.move, V.phase(s.dataset.move, now / 1000).t);
     });
+    if (guide && cur === 'result') pace(now / 1000);
     if (current) { var u = V.phase(current.id, now / 1000).up; ['pace'].forEach(function (k) { var t = u ? 'بقوة' : 'ببطء'; if ($(k).textContent !== t) { $(k).textContent = t; $(k).className = u ? 'up' : ''; } }); }
   }
   requestAnimationFrame(loop);
@@ -106,8 +107,9 @@
   $('again').addEventListener('click', function () { picked = null; touched = false; });
 
   // ---------- result ----------
-  var ZONE = [['بعيد عن الفشل', 'غالبًا كنت تقدر تكمل 4 عدّات أو أكثر.'], ['في المنتصف', 'غالبًا كنت تقدر تكمل 3 إلى 5 عدّات.'],
-    ['قريب من الفشل', 'غالبًا بقي عندك من عدّة إلى 3.'], ['وصلت للفشل تقريبًا', 'غالبًا ما بقي عندك إلا عدّة أو لا شيء.']];
+  // [headline, mark, about how many reps were left, bar colour]
+  var ZONE = [['لا، كانت خفيفة عليك', 'bad', '4 أو أكثر', '#c81e1e'], ['تقريبًا، وتقدر تعطي أكثر', 'mid', '3 إلى 5', '#d97706'],
+    ['نعم، تعبت كفاية', 'good', '1 إلى 3', '#15803d'], ['نعم، وصلت لآخر طاقتك', 'good', '0 أو 1', '#15803d']];
   var WORDS = { squat: ['الصعود', 'النزول'], lunge: ['الصعود', 'النزول'], pushup: ['الدفع', 'النزول'], bench_press: ['الدفع', 'النزول'], leg_press: ['الدفع', 'الرجوع'], chest_press_machine: ['الدفع', 'الرجوع'],
     triceps_pushdown: ['الدفع', 'الرجوع'], hip_thrust: ['الدفع', 'النزول'], lat_pulldown: ['السحب', 'الرجوع'], seated_row: ['السحب', 'الرجوع'], leg_curl: ['الثني', 'الرجوع'], leg_extension: ['التمديد', 'الرجوع'] };
   function words(ex) { return WORDS[ex.id] || ['الرفع', 'النزول']; }
@@ -116,35 +118,48 @@
   function verdict(res) {
     var FA = window.FormAnalysis, L = res.ex.limits, e = FA.effort(res), t = FA.tempo(res, { con: L.con.full, ecc: L.ecc.full }), w = words(res.ex), f = app().f, o = { e: e, t: t, w: w };
     if (e.zone === null) {
-      o.fail = 'لا يمكن الحكم'; o.why = e.why === 'few' ? 'المجموعة أقل من 4 عدّات. صوّر المجموعة كاملة إلى آخر عدّة.' : 'التصوير غير واضح كفاية لقياس السرعة.'; o.note = '';
+      o.fail = 'ما قدرنا نعرف'; o.mark = 'none'; o.why = o.note = e.why === 'few' ? 'العدّات قليلة. صوّر 4 عدّات أو أكثر.' : 'الفيديو غير واضح. صوّر مرة ثانية.';
     } else {
-      o.fail = ZONE[e.zone][0];
-      o.why = (e.failed ? 'آخر محاولة لم تكتمل. ' : e.loss < 0.05 ? 'سرعة ' + w[0] + ' لم تنزل طوال المجموعة. ' : 'سرعة ' + w[0] + ' نزلت ' + f(e.loss * 100, 0) + '% من أسرع عدّة إلى آخر عدّة. ') + ZONE[e.zone][1];
-      o.note = e.slowStart && e.zone < 2 ? 'كنت بطيئًا في ' + w[0] + ' من البداية، فقد تكون أقرب للفشل مما يظهر هنا.' : e.sure === 'low' ? 'السرعة غير منتظمة بين العدّات، فهذه قراءة تقريبية.' : '';
+      o.fail = ZONE[e.zone][0]; o.mark = ZONE[e.zone][1]; o.left = ZONE[e.zone][2]; o.color = ZONE[e.zone][3];
+      o.why = (e.failed ? 'آخر محاولة لم تكتمل.' : e.loss < 0.05 ? 'بقيت سرعتك نفسها إلى آخر عدّة، يعني العضلة لم تتعب.' : 'آخر عدّة كانت أبطأ من أسرع عدّة بنسبة ' + f(e.loss * 100, 0) + '%. كلما تعبت العضلة صارت أبطأ.');
+      o.note = e.slowStart && e.zone < 2 ? 'كنت بطيئًا من أول عدّة، فقد تكون تعبت أكثر مما يظهر هنا.' : e.sure === 'low' ? 'سرعتك تغيّرت كثيرًا بين العدّات، فالنتيجة تقريبية.' : '';
     }
     var bad = t.worst, n = t.count, k = n - t.ok[bad || 'both'];
-    o.tempo = !bad ? 'متحكم في كل العدّات' : t.share >= 0.8 ? 'متحكم في أغلب العدّات' : t.ok.con < n / 2 && t.ok.ecc < n / 2 ? 'سريع في الاتجاهين' : (bad === 'ecc' ? w[1] : w[0]) + ' سريع';
-    var both = t.ok.con < n / 2 && t.ok.ecc < n / 2, go2 = 'خذ ' + secs(L.con.full) + ' في ' + w[0] + ' و' + secs(L.ecc.full) + ' في ' + w[1];
-    if (t.share < 0.8) o.next = (both ? go2 : bad === 'ecc' ? 'أبطئ ' + w[1] + ': خذ ' + secs(L.ecc.full) + ' على الأقل' : 'لا تخطف ' + w[0] + ': خذ ' + secs(L.con.full) + ' على الأقل') + (e.zone === 0 || e.zone === 1 ? '، وأكمل عدّات أكثر.' : '.');
-    else o.next = e.zone === null ? 'صوّرها كاملة مرة ثانية.' : e.zone === 0 ? 'نفس التحكم، وأكمل 3 إلى 4 عدّات زيادة، أو زد الوزن قليلًا.' : e.zone === 1 ? 'نفس التحكم، وأكمل عدّتين زيادة.' : e.zone === 2 ? 'ممتاز. كرّرها بنفس الوزن ونفس التحكم.' : 'وصلت لحدّك. ارتح جيدًا قبل المجموعة التالية.';
+    o.rate = function (k) { return t.ok[k] >= n * 0.8 ? 'good' : t.ok[k] >= n / 2 ? 'mid' : 'bad'; };
+    var c = o.rate('con'), d = o.rate('ecc'), both = c !== 'good' && d !== 'good' && Math.abs(t.ok.con - t.ok.ecc) < 2, up = w[0], down = w[1];
+    o.slow = c === 'good' && d === 'good' ? null : both ? 'both' : bad;
+    o.tMark = c === 'good' && d === 'good' ? 'good' : c === 'bad' || d === 'bad' ? 'bad' : 'mid';
+    o.tempo = !o.slow ? 'نعم، سرعتك ممتازة' : both ? (o.tMark === 'bad' ? 'لا، أنت سريع' : 'أحيانًا تسرع') : (o.tMark === 'bad' ? 'لا، ' : 'أحيانًا ') + (bad === 'ecc' ? down : up) + ' سريع';
+    var more = e.zone === 0 ? 'كمّل 4 عدّات زيادة' : e.zone === 1 ? 'كمّل عدّتين زيادة' : '';
+    o.next = o.slow ? (both ? 'تمهّل: ' + secs(L.con.full) + ' لل' + up.slice(2) + ' و' + secs(L.ecc.full) + ' لل' + down.slice(2) : 'تمهّل في ' + (bad === 'ecc' ? down : up) + ': خذ ' + secs(bad === 'ecc' ? L.ecc.full : L.con.full)) + (more ? '، و' + more : '') + '.'
+      : more ? more + '، بنفس السرعة.' : e.zone === null ? 'صوّر المجموعة كاملة.' : e.zone === 2 ? 'ممتاز. كرّرها مثلها.' : 'ممتاز. ارتح قبل المجموعة التالية.';
     o.fast = k; return o;
   }
-  var sum = null;
+  var sum = null, guide = null;
+  // The figure in "next time" moves at the required speed and counts the seconds out loud, in writing.
+  function pace(now) {
+    if (!guide) return; var g = guide, all = g.con + g.ecc + 1, u = now % all, up = u < g.con + 0.5, len = up ? g.con : g.ecc, x = up ? u : u - g.con - 0.5, p = Math.min(1, x / len), e = p * p * (3 - 2 * p);
+    $('nFig').innerHTML = V.draw(g.id, (up ? e : 1 - e) * (g.flip ? -1 : 1) + (g.flip ? 1 : 0));
+    var way = g.w[up ? 0 : 1], c = String(Math.min(Math.ceil(len), Math.floor(x) + 1)); if ($('nWay').textContent !== way) $('nWay').textContent = way; if ($('nCount').textContent !== c) $('nCount').textContent = c;
+  }
   function onRender(res) {
     var q = mapOf(res.ex.id), A = app(), s = sum = window.FormAnalysis.summarize(res.reps, res.ex), low = res.quality.level === 'low', side = res.ex.view === 'side' ? 'صوّر من الجنب' : 'صوّر من الأمام';
     $('results').classList.toggle('empty', !s.count); $('repCard').hidden = !s.count;
     $('noSay').textContent = 'تعذّر حساب العدّات'; $('noSub').textContent = 'صوّر مرة ثانية: جسمك كامل، والهاتف بعيد وثابت.';
     if (s.count) {
       var o = verdict(res), e = o.e, t = o.t, L = res.ex.limits;
-      $('fSay').textContent = o.fail; $('fWhy').textContent = o.why; $('fNote').textContent = o.note;
-      $('fZones').setAttribute('aria-label', o.fail); $('fZones').querySelectorAll('i').forEach(function (z, i) { z.className = e.zone === null ? 'off' : i <= e.zone ? 'on' : ''; });
-      $('tSay').textContent = o.tempo;
-      var box = function (k, from, to) {
-        var ok = t.ok[k] >= t.count * 0.8;
-        return '<div class="' + (ok ? 'good' : 'bad') + '"><div class="line" aria-hidden="true"><u>' + from + '</u><u>' + to + '</u></div><small>' + o.w[k === 'con' ? 0 : 1] + '</small><b><bdi class="num">' + A.f(t[k], 1) + '</bdi><span>ثانية</span></b><em>' +
-          (ok ? 'متحكم' : t.ok[k] ? 'سريع في ' + (t.count - t.ok[k]) + ' من ' + t.count + ' عدّات' : 'سريع في كل العدّات') + '</em><small>المطلوب ' + L[k].full + ' أو أكثر</small></div>';
+      $('fSay').textContent = o.fail; $('fMark').className = 'mark ' + o.mark; $('fWhy').textContent = o.why; $('fNote').textContent = o.note;
+      $('fLeft').hidden = $('fZones').hidden = e.zone === null; document.querySelector('#failCard .ends').hidden = e.zone === null; $('fNum').textContent = o.left ? 'تقريبًا ' + o.left : '';
+      $('fZones').setAttribute('aria-label', o.fail); $('fZones').style.setProperty('--c', o.color || ''); $('fZones').querySelectorAll('i').forEach(function (z, i) { z.className = e.zone !== null && i <= e.zone ? 'on' : ''; });
+      $('tSay').textContent = o.tempo; $('tMark').className = 'mark ' + o.tMark;
+      // The two ends of the movement are drawn as two figures instead of letters.
+      var pose = function (p) { return '<svg viewBox="' + V.BOX + '" aria-hidden="true">' + V.draw(res.ex.id, p) + '</svg>'; }, ends = res.ex.eccFirst ? [1, 0] : [0, 1];
+      var box = function (k, a, b) {
+        var ok = o.rate(k), miss = t.count - t.ok[k];
+return '<div><div class="figs">' + pose(a) + '<i></i>' + pose(b) + '</div><div class="way">' + o.w[k === 'con' ? 0 : 1] + '<i class="mark ' + ok + '" aria-hidden="true"></i></div><p class="time"><bdi class="num">' + A.f(t[k], 1) + '</bdi><span>ثانية</span></p><p class="say">' + (ok === 'good' ? 'ممتاز' : miss === t.count ? 'سريع في كل العدّات' : 'سريع في ' + miss + '\u00a0من\u00a0' + t.count) + '</p></div>';
       };
-      $('tPath').innerHTML = box('con', 'أ', 'ب') + box('ecc', 'ب', 'أ');
+      $('tPath').innerHTML = box('con', ends[0], ends[1]) + box('ecc', ends[1], ends[0]);
+      guide = { id: res.ex.id, w: o.w, con: L.con.full, ecc: L.ecc.full, flip: res.ex.eccFirst }; $('nFig').setAttribute('viewBox', V.BOX); pace(0);
       var top = Math.max.apply(null, res.reps.map(function (r) { return Math.max(r.con, r.ecc); }).concat(2));
       $('repChips').innerHTML = res.reps.map(function (r, i) {
         var h = function (v, ok) { return '<i class="' + (r.include && !ok ? 'fast' : '') + '" style="height:' + (v / top * 100).toFixed(0) + '%"></i>'; };

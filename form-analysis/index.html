@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>تحليل أداء التمرين · فاكتف</title>
-<meta name="claude:search" content="Factive exercise form analysis in Arabic. Three simple screens: tap a muscle on the body map, place the phone 2 to 3 metres away, add a video. Then two answers: how close the set came to muscle failure, and how many seconds each lift (A to B) and return (B to A) took. Animated figures show 18 exercises; a coach view holds the detailed angles. Includes a library of 23 muscles. Right-to-left, black and red.">
+<meta name="claude:search" content="Factive exercise form analysis in Arabic. Three simple screens: tap a muscle on the body map, place the phone 2 to 3 metres away, add a video. Then plain answers anyone can read: did the muscle work hard enough (how close to failure, how many reps were left), was the speed right on the way up and down, and one thing to do next time, shown by a moving figure that counts the seconds. Animated figures show 18 exercises; a coach view holds the detailed angles. Includes a library of 23 muscles. Right-to-left, black and red.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -85,22 +85,26 @@
 
 <section class="scr light" data-s="result" hidden><div class="wrap"><div id="results" hidden>
   <div class="card none" id="noCard"><h2 id="noSay"></h2><p id="noSub"></p></div>
-  <div class="card fail" id="failCard">
-    <h2>قربك من الفشل العضلي</h2>
-    <p class="verdict" id="fSay"></p>
+  <div class="card ask" id="failCard">
+    <h2>هل تعبت العضلة كفاية؟</h2>
+    <div class="ans"><i class="mark" id="fMark" aria-hidden="true"></i><p class="verdict" id="fSay"></p></div>
     <div class="zones" id="fZones" role="img"><i></i><i></i><i></i><i></i></div>
-    <div class="ends"><span>بعيد</span><span>فشل عضلي</span></div>
-    <p class="why" id="fWhy"></p><p class="warn" id="fNote"></p>
+    <div class="ends"><span>خفيف</span><span>آخر طاقتك</span></div>
+    <p class="left" id="fLeft"><span>كم عدّة بقيت فيك؟</span><b id="fNum"></b></p>
+    <p class="warn" id="fNote"></p>
   </div>
-  <div class="card" id="tempoCard">
-    <h2>التحكم في السرعة</h2>
-    <p class="verdict" id="tSay"></p>
+  <div class="card ask" id="tempoCard">
+    <h2>هل سرعتك صحيحة؟</h2>
+    <div class="ans"><i class="mark" id="tMark" aria-hidden="true"></i><p class="verdict" id="tSay"></p></div>
     <div class="path" id="tPath"></div>
-    <h3>كل عدّة بالثواني</h3>
+  </div>
+  <div class="card next" id="nextCard"><div><h2>المرة القادمة</h2><p id="nSay"></p></div>
+    <div class="coachfig"><svg id="nFig" aria-hidden="true"></svg><p><span id="nWay"></span><b id="nCount"></b></p></div></div>
+  <details class="card" id="moreCard"><summary>التفاصيل: كل عدّة بالثواني</summary>
+    <p id="fWhy"></p>
     <div id="repChips"></div>
     <p class="note" id="tKey"></p>
-  </div>
-  <div class="card next" id="nextCard"><h2>المجموعة القادمة</h2><p id="nSay"></p></div>
+  </details>
   <p class="warn wide" id="cWarn"></p>
   <div class="card"><h2>شاهد أداءك</h2>
 <div class="player" id="player"><video id="video" controls playsinline muted></video><canvas id="overlay"></canvas></div>
