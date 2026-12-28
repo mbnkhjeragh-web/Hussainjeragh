@@ -57,7 +57,7 @@ a.big, button.big { display:block; width:100%; max-width:420px; margin:18px auto
 .phoneframe i { position:absolute; top:6px; inset-inline-start:50%; transform:translateX(50%); font-style:normal; font-size:14px; font-weight:700; color:#8fd3ff; } .phoneframe i.up { color:#ff8a83; }
 
 /* 3 add video */
-.add { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:min(46vh,340px); border-radius:26px; background:#d92b2b; color:#fff; cursor:pointer; overflow:hidden; } .add:hover { filter:brightness(1.08); } .add:focus-within { outline:3px solid #fff; outline-offset:3px; }
+.add { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:min(40vh,320px); border-radius:26px; background:#d92b2b; color:#fff; cursor:pointer; overflow:hidden; } .add:hover { filter:brightness(1.08); } .add:focus-within { outline:3px solid #fff; outline-offset:3px; }
 .add b { font-size:clamp(28px,8vw,38px); line-height:1.3; overflow-wrap:anywhere; padding-inline:14px; } .add small { font-size:16px; color:#ffe1df; } .add input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
 .plus { position:relative; width:104px; height:104px; border-radius:50%; background:#fff; margin-bottom:10px; } .plus::before, .plus::after { content:""; position:absolute; inset:0; margin:auto; background:#d92b2b; border-radius:4px; width:50px; height:11px; } .plus::after { width:11px; height:50px; }
 .plus { animation:ring 1.8s ease-out infinite; } @keyframes ring { from { box-shadow:0 0 0 0 rgba(255,255,255,.6); } to { box-shadow:0 0 0 38px rgba(255,255,255,0); } }
@@ -128,3 +128,16 @@ select.mark { padding:2px 6px; min-height:38px; } #symBody table, #calBody table
 body.embed .ext { display:none !important; }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { transition:none !important; animation:none !important; } }
 @media print { body { background:#fff; } .top nav, #dots, .noprint, .player, .hud, #repChips { display:none !important; } .card { border-color:#ccc; break-inside:avoid; } .stage { display:block; } }
+
+/* result: the video says it all */
+#results > .player { margin-bottom:12px; } #results > .player video { cursor:pointer; }
+#playBtn { position:absolute; inset:0; margin:auto; width:88px; height:88px; border-radius:50%; border:0; background:rgba(217,43,43,.94); } #playBtn::before { content:""; position:absolute; inset:0; margin:auto; width:32px; height:38px; transform:translateX(4px); background:#fff; clip-path:polygon(0 0,100% 50%,0 100%); }
+.after { display:flex; gap:10px; max-width:460px; margin:0 auto 12px; } .after:not(:has(> :not([hidden]))) { display:none; } .after button { flex:1; min-height:54px; border-radius:14px; font-size:17px; font-weight:700; padding:8px; }
+#results > .wide { text-align:center; } #repBuild { background:#14161a; border-color:#14161a; } #repCard { text-align:center; } #repMsg:empty { display:none; } #repImg { display:block; width:100%; max-width:340px; border-radius:14px; margin:0 auto 12px; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+
+/* start: the video comes first, then one tap on the exercise */
+.tip { display:flex; gap:14px; align-items:center; margin-top:16px; padding:10px; background:var(--night2); border-radius:18px; text-align:start; } .tip img { flex:none; width:128px; aspect-ratio:3/2; object-fit:cover; border-radius:12px; } .tip p { margin:0; font-size:15px; color:#c3c8d0; } .tip b { display:block; color:#fff; font-size:17px; line-height:1.45; }
+#preClear { background:none; border:0; color:#fff; text-decoration:underline; text-underline-offset:4px; padding:6px 8px; }
+#groups { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:0 0 14px; } #groups button { min-height:44px; padding:6px 16px; font-size:16px; border-radius:99px; } #groups [aria-pressed=true] { background:#d92b2b; border-color:#d92b2b; }
+#exCards { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); }

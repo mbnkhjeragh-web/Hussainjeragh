@@ -1,4 +1,4 @@
-/* Moving figures: a simple person doing each of the 18 exercises, with the working muscle glowing as it contracts.
+/* Moving figures: a simple person doing each of the 21 exercises, with the working muscle glowing as it contracts.
    Angles are absolute: 0 = down, 90 = right (the way the person faces), 180 = up, -90 = left.
    Each move has two poses: r = resting end, w = working end. eccFirst comes from exercises.js. */
 (function (root) {
@@ -26,6 +26,9 @@
     chest_press_machine: { r: { hip: [92, 160], t: 184, hand: [118, 124], leg: [88, 4], bend: -1 }, w: { hip: [92, 160], t: 184, hand: [146, 116], leg: [88, 4], bend: -1 }, kit: 'press' },
     bench_press: { r: { hip: [138, 158], t: -90, hand: [90, 99], foot: [186, 213], bend: -1 }, w: { hip: [138, 158], t: -90, hand: [92, 143], foot: [186, 213], bend: -1 }, kit: 'bench' },
     pushup: { r: { sh: [82, 150], ankle: [207, 203], hand: [84, 210], bend: 1 }, w: { sh: [76, 185], ankle: [207, 203], hand: [84, 210], bend: 1 }, kit: 'floor' },
+    incline_bench: { r: { hip: [122, 164], t: 228, hand: [86, 74], foot: [172, 213], bend: -1 }, w: { hip: [122, 164], t: 228, hand: [98, 118], foot: [172, 213], bend: -1 }, kit: 'incline' },
+    incline_press_machine: { r: { hip: [92, 160], t: 186, hand: [112, 108], leg: [88, 4], bend: -1 }, w: { hip: [92, 160], t: 186, hand: [136, 78], leg: [88, 4], bend: -1 }, kit: 'press' },
+    low_cable_fly: { r: w(STAND, { arm: [-12, 6] }), w: w(STAND, { arm: [84, 104] }), kit: 'cableLow' },
     seated_row: { r: { hip: [84, 164], t: 172, hand: [146, 126], foot: [164, 184], bend: -1 }, w: { hip: [84, 164], t: 184, hand: [103, 140], foot: [164, 184], bend: -1 }, kit: 'row' },
     squat: { r: w(STAND, { t: 176, hand: [126, 80], bend: -1 }), w: { hip: [86, 167], t: 150, hand: [119, 126], foot: [116, 213], bend: -1 }, kit: 'bar' },
     lunge: { r: { hip: [116, 126], t: 180, arm: [2, 4], foot: [146, 213], foot2: [84, 206] }, w: { hip: [116, 162], t: 178, arm: [2, 4], foot: [146, 213], foot2: [74, 206] }, kit: 'db' },
@@ -75,6 +78,8 @@
     if (K === 'press') back += rect(76, 166, 44, 7) + rect(68, 98, 8, 72) + line([94, 172], [94, 214], 5) + line([wr[0], wr[1] - 14], [wr[0], wr[1] + 14], 5, C.kit) + line([wr[0], wr[1] + 12], [172, 176], 4) + line([172, 176], [172, 214], 5);
     if (K === 'chair') back += rect(70, 163, 56, 8) + line([72, 164], [60, 98], 8, '#3f4652') + line([96, 170], [96, 214], 5) + line([128, 166], an, 4) + '';
     if (K === 'bench') back += rect(54, 167, 104, 8) + line([68, 174], [68, 214], 5) + line([144, 174], [144, 214], 5);
+    if (K === 'incline') back += line([134, 176], [96, 176], 8, '#3f4652') + line([106, 172], [62, 122], 8, '#3f4652') + line([112, 178], [112, 214], 5) + line([78, 142], [78, 214], 5);
+    if (K === 'cableLow') back += line([40, 40], [40, 214], 7) + dot([50, 198], 6, C.kit2) + line([50, 198], wr, 2, C.kit);
     if (K === 'lie') back += rect(48, 163, 126, 8) + line([62, 170], [62, 214], 5) + line([158, 170], [158, 214], 5);
     if (K === 'row') back += rect(60, 173, 62, 8) + line([90, 180], [90, 214], 5) + line([206, 60], [206, 214], 7) + rect(168, 168, 7, 36, 2) + line(wr, [206, 130], 2, C.kit) + dot([206, 130], 6, C.kit2);
     if (K === 'cableTop') back += line([196, 26], [196, 214], 7) + line([168, 28], [196, 28], 6) + dot([168, 32], 6, C.kit2) + line([168, 34], wr, 2, C.kit);
@@ -86,15 +91,15 @@
     // near side
     var leg = limb(hip, kn, 13, 8.8, C.body) + lens(hip, kn, .08, .95, 5.2, 4.6, H.quads) + lens(hip, kn, .16, .95, -5, 4.4, H.hams) + lens(hip, kn, .1, .6, 0, 3, H.adductors) +
       limb(kn, an, 8.8, 5, C.body) + lens(kn, an, .06, .62, -3.8, 3.4, H.calves) + limb(an, pt(an, toeA, 15), 5, 3.4, C.edge);
-    var tor = limb(hip, sh, 13, 15, C.body) + lens(hip, sh, .5, 1.02, -6.5, 5.2, H.chest || H.chest_up) + lens(hip, sh, .04, .55, -6.5, 3.6, H.abs) + lens(hip, sh, .18, .82, 6.5, 5, H.lats) + lens(hip, sh, .52, 1.04, 9, 3.6, H.midback) + lens(hip, sh, .02, .55, 8, 3.2, H.erector) + dot(hip, 12.6, C.body, 0) + lens(pt(hip, ta, 13), pt(hip, ang(hip, kn), 13), 0, 1, -8.6, 5.4, H.glutes || H.glute_med);
+    var tor = limb(hip, sh, 13, 15, C.body) + lens(hip, sh, .5, 1.02, -6.5, 5.2, H.chest || H.chest_up) + (H.chest_up && H.chest_up.main ? lens(hip, sh, .74, 1.08, -7, 5.2, H.chest_up) : '') + lens(hip, sh, .04, .55, -6.5, 3.6, H.abs) + lens(hip, sh, .18, .82, 6.5, 5, H.lats) + lens(hip, sh, .52, 1.04, 9, 3.6, H.midback) + lens(hip, sh, .02, .55, 8, 3.2, H.erector) + dot(hip, 12.6, C.body, 0) + lens(pt(hip, ta, 13), pt(hip, ang(hip, kn), 13), 0, 1, -8.6, 5.4, H.glutes || H.glute_med);
     var hd = limb(sh, head, 6.5, 6, C.body) + dot(head, 12.5, C.edge);
     var arm = limb(sh, el, 8.6, 6, C.body) + lens(sh, el, .18, .98, 3.4, 3.4, H.biceps) + lens(sh, el, .14, .98, -3.4, 3.6, H.triceps) + dot(sh, 9.4, C.body) + lens(pt(sh, ta, 9), pt(sh, ang(sh, el), 11), 0, 1, H.delt_rear ? -1.5 : 1, 5, H.delt_front || H.delt_side || H.delt_rear) +
       limb(el, wr, 6, 4, C.body) + lens(el, wr, .04, .7, 0, 2.6, H.forearm) + dot(wr, 4.6, C.edge);
     out += K === 'lie' ? arm + tor + hd + leg : hd + leg + tor;
     if (K === 'bar') { var bp = pt(pt(sh, ta, 5), ta + 90, 9); out += plate(bp, 21); }
     if (K !== 'lie') out += arm;
-    if (K === 'db') out += dumb(wr); if (K === 'barHand') out += plate(pt(wr, 0, 3), 19); if (K === 'bench') out += plate(pt(wr, 180, 5), 19); if (K === 'thrust') out += plate(pt(hip, 180, 14), 19);
-    if (K === 'chair') out += dot(pt(pt(kn, sa, L.sh - 5), sa + 90, 9), 6, C.kit); if (K === 'lie') out += dot(pt(pt(kn, sa, L.sh - 4), sa + 90, 10), 6, C.kit); if (K === 'cableTop' || K === 'row') out += line(pt(wr, 90, 5), pt(wr, -90, 5), 5, C.kit);
+    if (K === 'db') out += dumb(wr); if (K === 'barHand') out += plate(pt(wr, 0, 3), 19); if (K === 'bench' || K === 'incline') out += plate(pt(wr, 180, 5), 19); if (K === 'thrust') out += plate(pt(hip, 180, 14), 19);
+    if (K === 'chair') out += dot(pt(pt(kn, sa, L.sh - 5), sa + 90, 9), 6, C.kit); if (K === 'lie') out += dot(pt(pt(kn, sa, L.sh - 4), sa + 90, 10), 6, C.kit); if (K === 'cableTop' || K === 'cableLow' || K === 'row') out += line(pt(wr, 90, 5), pt(wr, -90, 5), 5, C.kit);
     return back + out;
   }
   function front(m, t, heat) {

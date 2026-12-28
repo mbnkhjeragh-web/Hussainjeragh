@@ -81,20 +81,24 @@
     var file = this.files[0]; $('go').disabled = !file; showError('');
     if (state.url) URL.revokeObjectURL(state.url);
     state.url = file ? URL.createObjectURL(file) : null; state.fileName = file ? file.name : '';
+    if (file) warm();
   });
+  // Tracking starts loading while the exercise is being chosen, so the wait after the tap is shorter.
+  function warm() { var k = $('model').value; if (!state.warm || state.warmKey !== k) { state.warmKey = k; state.warm = createLandmarker(k); state.warm.catch(function () { state.warm = null; }); } return state.warm; }
   $('cancel').addEventListener('click', function () { state.cancel = true; });
   $('go').addEventListener('click', function () { run().catch(function (e) { console.error(e); fail(e); }); });
 
   function fail(e) {
     $('progress').hidden = true; $('go').disabled = false;
     var m = String(e && e.message || e);
-    if (/Failed to fetch|import|NetworkError|dynamically imported/i.test(m)) m = 'تعذّر تحميل مكتبة تتبّع الحركة. تأكد من الاتصال بالإنترنت ثم أعد المحاولة. (' + m + ')';
+    if (document.body.classList.contains('embed')) m = 'هذا الرابط للعرض فقط، ولا يحلّل الفيديو. استخدم موقع فاكتف.';
+    else if (/Failed to fetch|import|NetworkError|dynamically imported/i.test(m)) m = 'تعذّر تحميل مكتبة تتبّع الحركة. تأكد من الاتصال بالإنترنت ثم أعد المحاولة. (' + m + ')';
     window.FormUI.step('video'); showError(m);
   }
 
   async function createLandmarker(modelKey) {
     if (!state.vision) {
-      var mod = await import(MP_BASE + '/vision_bundle.mjs');
+      var mod = await import(MP_BASE + (LOCAL ? '/vision_bundle.js' : '/vision_bundle.mjs'));
       state.vision = { mod: mod, fileset: await mod.FilesetResolver.forVisionTasks(MP_BASE + (LOCAL ? '' : '/wasm')) };
     }
     var V = state.vision, lastErr;
@@ -197,7 +201,7 @@
   async function run() {
     showError(''); state.cancel = false; $('go').disabled = true; $('results').hidden = true; $('progress').hidden = false; window.FormUI.step('run');
     $('progTitle').textContent = 'نجهّز التحليل…'; $('bar').removeAttribute('value'); $('progNote').textContent = 'أول مرة تأخذ دقيقة، وبعدها أسرع.';
-    var landmarker = await createLandmarker($('model').value);
+    var landmarker = await warm(); state.warm = null;
 
     var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
     v.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none'; document.body.appendChild(v); v.src = state.url;
@@ -257,10 +261,10 @@
 
   // ---------- rendering ----------
   function render(fresh) {
-    var res = state.res, ex = res.ex; $('results').hidden = false;
+    var res = state.res, ex = res.ex; $('results').hidden = false; state.hud = window.FormHud.model(res);
     if (fresh) {
       var vid = $('video'), P = $('player'), W = state.meta.width, H = state.meta.height;
-      P.style.aspectRatio = W + ' / ' + H; P.style.maxHeight = '72vh'; P.style.width = 'min(100%, calc(72vh * ' + (W / H) + '))';
+      P.style.aspectRatio = W + ' / ' + H; P.style.maxHeight = '74vh'; P.style.width = 'min(100%, calc(74vh * ' + (W / H) + '))';
       if (vid.dataset.url !== state.url) { vid.src = state.url; vid.dataset.url = state.url; }
       $('overlay').width = W; $('overlay').height = H;
     }
@@ -438,7 +442,8 @@
     if (i === lastIdx && !force) return; lastIdx = i;
     var S = res.series, ex = res.ex, cv = $('overlay'), g = cv.getContext('2d');
     g.clearRect(0, 0, cv.width, cv.height);
-    paintOverlay(g, cv.width, cv.height, i);
+    if (document.body.classList.contains('coach')) paintOverlay(g, cv.width, cv.height, i);
+    window.FormHud.paint(g, cv.width, cv.height, i, state.hud);
     var rep = repAt(res, i), ph = rep ? phaseAt(rep, i) : null;
     // HUD: the score shown is always the rep's final score, never a running one.
     var w = Math.max(1, Math.round(0.05 / res.dt)), i1 = Math.max(0, i - w), i2 = Math.min(res.n - 1, i + w);
@@ -472,7 +477,7 @@
   // Shared with extras.js (calibration, report, filming guide, side comparison).
   function store() { try { localStorage.setItem(SKEY, JSON.stringify(saved)); } catch (e) { } }
   window.FormApp = {
-    state: state, f: f, colorFor: colorFor, critName: critName, currentEx: currentEx, base: base, paintOverlay: paintOverlay, once: once,
+    state: state, f: f, colorFor: colorFor, critName: critName, currentEx: currentEx, base: base, paintOverlay: paintOverlay, once: once, redraw: function () { tick(true); },
     getSaved: function () { return saved; },
     setSaved: function (obj) { saved = obj || {}; store(); rescore(); },
     setLimits: function (exId, limits) { if (saved[exId] && saved[exId].con && !limits.con) limits.con = saved[exId].con; saved[exId] = limits; store(); rescore(); }

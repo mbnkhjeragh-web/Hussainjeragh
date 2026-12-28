@@ -1,10 +1,10 @@
-/* The client's path: one screen per step (muscle, exercise, phone, video, result), moving figures, and the coach switch.
-   Each screen has an address (#muscle, #phone ...) so the phone's back button works.
+/* The client's path: one screen per step (video, exercise, result), moving figures, and the coach switch.
+   Each screen has an address (#video, #exercise ...) so the phone's back button works.
    The <select id="ex"> stays the single source of truth for the chosen exercise; app.js listens to it. */
 (function () {
   'use strict';
   var M = window.FormMuscles, V = window.FormMoves, EX = window.FormExercises, $ = function (id) { return document.getElementById(id); };
-  var current = null, picked = null, cur = 'muscle', touched = false;
+  var current = null, pre = null, group = -1, cur = 'video';
   var calmQ = window.matchMedia('(prefers-reduced-motion: reduce)');
   function calm() { return calmQ.matches; }
   function mapOf(id) { return M.EX[id] || { p: [], s: [] }; }
@@ -13,68 +13,54 @@
   function go(el, block) { el.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: block || 'start' }); }
 
   // ---------- screens ----------
-  var DOT = { muscle: 1, exercise: 1, phone: 2, video: 3 };
+  var DOT = { video: 1, exercise: 2 };
   function show(s) {
-    if (s === 'result' && !(app() && app().state.res)) s = 'muscle';
+    if (s === 'result' && !(app() && app().state.res)) s = 'video';
+    if (s === 'exercise' && !app().state.url) s = 'video';
     cur = s; document.body.dataset.at = s;
     document.querySelectorAll('.scr').forEach(function (x) { x.hidden = x.dataset.s !== s; });
     $('dots').hidden = !DOT[s];
     $('dots').querySelectorAll('li').forEach(function (l) { var d = +l.dataset.d; l.className = d < DOT[s] ? 'done' : d === DOT[s] ? 'now' : ''; if (d === DOT[s]) l.setAttribute('aria-current', 'step'); else l.removeAttribute('aria-current'); });
     if (s !== 'video') $('error').hidden = true;
+    if (s === 'video') { $('file').value = ''; $('preLine').hidden = !pre; }
     if (s === 'library') atlas();
     if (s === 'result') celebrate(); else $('video').pause();
     window.scrollTo(0, 0);
   }
   function step(s) { if (s === 'run') return show('run'); if (location.hash === '#' + s) show(s); else location.hash = s; }
-  window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (document.querySelector('.scr[data-s="' + (h || 'muscle').replace(/[^a-z]/g, '') + '"]') && h !== 'run') show(h || 'muscle'); });
+  window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (document.querySelector('.scr[data-s="' + (h || 'video').replace(/[^a-z]/g, '') + '"]') && h !== 'run') show(h || 'video'); });
 
   // ---------- coach switch ----------
   var CK = 'factive-form-coach', coach = false; try { coach = localStorage.getItem(CK) === '1'; } catch (e) { }
-  function setCoach(on) { coach = on; document.body.classList.toggle('coach', on); $('coachBtn').setAttribute('aria-pressed', on); try { localStorage.setItem(CK, on ? '1' : '0'); } catch (e) { } window.dispatchEvent(new Event('resize')); }
+  function setCoach(on) { coach = on; document.body.classList.toggle('coach', on); $('coachBtn').setAttribute('aria-pressed', on); try { localStorage.setItem(CK, on ? '1' : '0'); } catch (e) { } $('video').controls = on; if (app()) app().redraw(); window.dispatchEvent(new Event('resize')); }
   $('coachBtn').addEventListener('click', function () { setCoach(!coach); if (coach && cur === 'result') go($('coachBox')); });
 
-  // ---------- step 1: muscle ----------
+  // ---------- step 2: exercise (one tap starts the analysis) ----------
   M.mount();
-  $('bodies').innerHTML = ['front', 'back'].map(function (v) { return '<figure>' + M.body(v, { p: [], s: [] }) + '<figcaption>' + (v === 'front' ? 'من الأمام' : 'من الخلف') + '</figcaption></figure>'; }).join('');
-  var GROUPS = [];
-  EX.LIST.forEach(function (e) { var g = GROUPS.filter(function (x) { return x.name === e.group; })[0]; if (!g) GROUPS.push(g = { name: e.group, ex: [], m: [] }); g.ex.push(e.id); mapOf(e.id).p.forEach(function (m) { if (g.m.indexOf(m) < 0) g.m.push(m); }); });
-  $('groups').innerHTML = GROUPS.map(function (g, i) { return '<button type="button" data-g="' + i + '">' + g.name + '</button>'; }).join('');
-  // Until the first touch, the muscles light up one after another to show that they can be pressed.
-  var demo = ['chest', 'delt_side', 'lats', 'biceps', 'abs', 'glutes', 'quads', 'triceps', 'hams'], di = 0;
-  function hint() { if (touched || cur !== 'muscle' || calm() || document.hidden) return; M.paint($('bodies'), { p: [demo[di++ % demo.length]], s: [] }); }
-  hint(); setInterval(hint, 1100);
-  function choose(ms, title, exs) {
-    touched = true; M.paint($('bodies'), { p: ms, s: [] }); $('mSay').textContent = title;
-    if (!exs.p.length && !exs.s.length) { $('mSay').textContent = title + ': لا يوجد لها تمرين هنا حتى الآن. اختر عضلة أخرى.'; return; }
-    picked = { title: title, exs: exs }; renderCards(); setTimeout(function () { step('exercise'); }, calm() ? 0 : 550);
-  }
-  // A finger is wider than some muscles: when the tap lands between them, take the nearest one within 16 px.
-  $('bodies').addEventListener('click', function (e) {
-    var u = e.target.closest('[data-m]'), r, k, el;
-    for (r = 4; !u && r <= 16; r += 4) for (k = 0; !u && k < 8; k++) { el = document.elementFromPoint(e.clientX + r * Math.cos(k * Math.PI / 4), e.clientY + r * Math.sin(k * Math.PI / 4)); u = el && el.closest('[data-m]'); }
-    if (u) choose([u.dataset.m], M.byId(u.dataset.m).name, M.exercisesFor(u.dataset.m));
-  });
-  $('groups').addEventListener('click', function (e) { var b = e.target.closest('[data-g]'); if (!b) return; var g = GROUPS[+b.dataset.g]; choose(g.m, g.name, { p: g.ex, s: [] }); });
-
-  // ---------- step 1b: exercise ----------
+  var GROUPS = [], LASTK = 'factive-form-exercise';
+  EX.LIST.forEach(function (e) { if (GROUPS.indexOf(e.group) < 0) GROUPS.push(e.group); });
   function renderCards() {
-    var q = picked ? picked.exs : { p: EX.LIST.map(function (e) { return e.id; }), s: [] };
-    $('exLead').textContent = picked ? picked.title : 'كل التمارين';
-    $('exCards').innerHTML = q.p.concat(q.s).map(function (id) {
-      var e = EX.byId(id), t = e.tested === 'yes' ? '' : e.tested === 'partial' ? 'اختبار أولي' : 'لم يُختبر';
-      return '<button type="button" class="excard" data-ex="' + id + '"><svg data-move="' + id + '" aria-hidden="true"></svg><b>' + e.name + '</b>' + (q.s.indexOf(id) >= 0 ? '<small>تساعد فيه</small>' : '') + (t ? '<small class="co">' + t + '</small>' : '') + '</button>';
+    $('groups').innerHTML = ['الكل'].concat(GROUPS).map(function (g, i) { return '<button type="button" data-g="' + (i - 1) + '" aria-pressed="' + (group === i - 1) + '">' + g + '</button>'; }).join('');
+    // The exercise used last time comes first.
+    var last = null; try { last = localStorage.getItem(LASTK); } catch (e) { }
+    var list = EX.LIST.filter(function (e) { return group < 0 || e.group === GROUPS[group]; }).sort(function (a, b) { return (b.id === last) - (a.id === last); });
+    $('exCards').innerHTML = list.map(function (e) {
+      var t = e.tested === 'yes' ? '' : e.tested === 'partial' ? 'اختبار أولي' : 'لم يُختبر';
+      return '<button type="button" class="excard" data-ex="' + e.id + '"><svg data-move="' + e.id + '" aria-hidden="true"></svg><b>' + e.name + '</b>' + (e.id === last ? '<small>آخر تمرين لك</small>' : '') + (t ? '<small class="co">' + t + '</small>' : '') + '</button>';
     }).join('');
     collect();
   }
+  $('groups').addEventListener('click', function (e) { var b = e.target.closest('[data-g]'); if (b) { group = +b.dataset.g; renderCards(); } });
   function select(id) { $('ex').value = id; $('ex').dispatchEvent(new Event('change')); }
-  function start(id) { var st = app().state; st.frames = null; st.res = null; $('results').hidden = true; resetFile(); select(id); step('phone'); }
-  $('exCards').addEventListener('click', function (e) { var b = e.target.closest('[data-ex]'); if (b) start(b.dataset.ex); });
+  function analyse(id) { var st = app().state; st.frames = null; st.res = null; pre = null; $('results').hidden = true; select(id); $('go').disabled = false; $('go').click(); }
+  $('exCards').addEventListener('click', function (e) { var b = e.target.closest('[data-ex]'); if (b) analyse(b.dataset.ex); });
+  // An exercise tapped in the library is kept, so it is not asked for again after the video.
+  function start(id) { pre = id; select(id); step('video'); }
+  $('preClear').addEventListener('click', function () { pre = null; $('preLine').hidden = true; });
 
   function onExercise(ex) {
     if (current && current.id === ex.id) return; current = ex;
-    $('step2Ex').textContent = short(ex); ['moveBig', 'moveRun'].forEach(function (k) { $(k).dataset.move = ex.id; });
-    $('viewSay').textContent = ex.view === 'side' ? 'صوّر من الجنب' : 'صوّر من الأمام';
-    $('viewSub').textContent = 'هكذا يجب أن تظهر في الفيديو. ثبّت الهاتف ولا تحمله.';
+    $('step2Ex').textContent = short(ex); $('moveRun').dataset.move = ex.id;
     collect();
   }
 
@@ -91,32 +77,23 @@
       s.innerHTML = V.draw(s.dataset.move, V.phase(s.dataset.move, now / 1000).t);
     });
     if (guide && cur === 'result') pace(now / 1000);
-    if (current) { var u = V.phase(current.id, now / 1000).up; ['pace'].forEach(function (k) { var t = u ? 'بقوة' : 'ببطء'; if ($(k).textContent !== t) { $(k).textContent = t; $(k).className = u ? 'up' : ''; } }); }
   }
   requestAnimationFrame(loop);
 
-  // ---------- step 3: video ----------
-  function resetFile() { $('file').value = ''; $('go').disabled = true; fileLook(null); }
-  function fileLook(f) {
-    var v = $('dropVid'); if (v.src) { URL.revokeObjectURL(v.src); v.removeAttribute('src'); }
-    $('drop').classList.toggle('has', !!f); $('dropTitle').textContent = f ? f.name : 'أضف فيديو'; $('dropSub').textContent = f ? 'اضغط لتغييره' : 'من الألبوم أو الكاميرا';
-    if (f) v.src = URL.createObjectURL(f) + '#t=0.5';
-  }
-  // The client adds the video and the analysis starts by itself; the coach may set options first.
-  $('file').addEventListener('change', function () { var f = this.files[0]; fileLook(f); if (f && !coach) setTimeout(function () { $('go').click(); }, 350); });
-  $('again').addEventListener('click', function () { picked = null; touched = false; });
+  // ---------- step 1: video ----------
+  $('file').addEventListener('change', function () { if (!this.files[0]) return; if (pre) analyse(pre); else { group = -1; renderCards(); step('exercise'); } });
 
   // ---------- result ----------
   // [headline, mark, about how many reps were left, bar colour]
   var ZONE = [['لا، كانت خفيفة عليك', 'bad', '4 أو أكثر', '#c81e1e'], ['تقريبًا، وتقدر تعطي أكثر', 'mid', '3 إلى 5', '#d97706'],
     ['نعم، تعبت كفاية', 'good', '1 إلى 3', '#15803d'], ['نعم، وصلت لآخر طاقتك', 'good', '0 أو 1', '#15803d']];
-  var WORDS = { squat: ['الصعود', 'النزول'], lunge: ['الصعود', 'النزول'], pushup: ['الدفع', 'النزول'], bench_press: ['الدفع', 'النزول'], leg_press: ['الدفع', 'الرجوع'], chest_press_machine: ['الدفع', 'الرجوع'],
+  var WORDS = { squat: ['الصعود', 'النزول'], lunge: ['الصعود', 'النزول'], pushup: ['الدفع', 'النزول'], bench_press: ['الدفع', 'النزول'], leg_press: ['الدفع', 'الرجوع'], chest_press_machine: ['الدفع', 'الرجوع'], incline_bench: ['الدفع', 'النزول'], incline_press_machine: ['الدفع', 'الرجوع'],
     triceps_pushdown: ['الدفع', 'الرجوع'], hip_thrust: ['الدفع', 'النزول'], lat_pulldown: ['السحب', 'الرجوع'], seated_row: ['السحب', 'الرجوع'], leg_curl: ['الثني', 'الرجوع'], leg_extension: ['التمديد', 'الرجوع'] };
   function words(ex) { return WORDS[ex.id] || ['الرفع', 'النزول']; }
   function secs(v) { return v < 1.05 && v > 0.95 ? 'ثانية' : v === 2 ? 'ثانيتين' : v + ' ثانية'; }
   // Everything the simple result says, in one place, so that the page and the shared picture never disagree.
   function verdict(res) {
-    var FA = window.FormAnalysis, L = res.ex.limits, e = FA.effort(res), t = FA.tempo(res, { con: L.con.full, ecc: L.ecc.full }), w = words(res.ex), f = app().f, o = { e: e, t: t, w: w };
+    var FA = window.FormAnalysis, L = res.ex.limits, e = window.FormHud.effort(res), t = FA.tempo(res, { con: L.con.full, ecc: L.ecc.full }), w = words(res.ex), f = app().f, o = { e: e, t: t, w: w };
     if (e.zone === null) {
       o.fail = 'ما قدرنا نعرف'; o.mark = 'none'; o.why = o.note = e.why === 'few' ? 'العدّات قليلة. صوّر 4 عدّات أو أكثر.' : 'الفيديو غير واضح. صوّر مرة ثانية.';
     } else {
@@ -144,8 +121,9 @@
   }
   function onRender(res) {
     var q = mapOf(res.ex.id), A = app(), s = sum = window.FormAnalysis.summarize(res.reps, res.ex), low = res.quality.level === 'low', side = res.ex.view === 'side' ? 'صوّر من الجنب' : 'صوّر من الأمام';
-    $('results').classList.toggle('empty', !s.count); $('repCard').hidden = !s.count;
-    $('noSay').textContent = 'تعذّر حساب العدّات'; $('noSub').textContent = 'صوّر مرة ثانية: جسمك كامل، والهاتف بعيد وثابت.';
+    $('results').classList.toggle('empty', !s.count); $('repCard').hidden = $('repBuild').hidden = $('replay').hidden = !s.count; $('repImg').hidden = $('repSave').hidden = $('repShare').hidden = true; $('repMsg').textContent = '';
+    $('hudWords').textContent = s.count ? window.FormHud.words(app().state.hud) : '';
+    $('noSay').textContent = 'تعذّر حساب التكرارات'; $('noSub').textContent = 'صوّر مرة ثانية: جسمك كامل، والهاتف بعيد وثابت.';
     if (s.count) {
       var o = verdict(res), e = o.e, t = o.t, L = res.ex.limits;
       $('fSay').textContent = o.fail; $('fMark').className = 'mark ' + o.mark; $('fWhy').textContent = o.why; $('fNote').textContent = o.note;
@@ -168,15 +146,22 @@ return '<div><div class="figs">' + pose(a) + '<i></i>' + pose(b) + '</div><div c
       $('tKey').innerHTML = '<span class="key"><span><i></i>' + o.w[0] + '</span><span><i class="back2"></i>' + o.w[1] + '</span>' + (t.share < 1 ? '<span><i class="fast"></i>أسرع من المطلوب</span>' : '') + '</span>اضغط على أي عدّة لمشاهدتها في الفيديو.';
       $('nSay').textContent = o.next;
     }
-    $('cWarn').textContent = !s.count ? '' : low ? 'التصوير غير واضح كفاية، فالأزمنة قد لا تكون دقيقة. ' + side + ' وأعد المحاولة.' : res.ex.tested !== 'yes' ? 'هذا التمرين ما زال تحت التجربة. راجع النتيجة مع مدربك.' : '';
+    $('cWarn').textContent = !s.count ? '' : low && res.quality.validFrac >= 0.8 ? 'زاوية التصوير مائلة، فالنتيجة تقريبية. ' + side + ' المرة القادمة.' : low ? 'التصوير غير واضح كفاية، فالأزمنة قد لا تكون دقيقة. ' + side + ' وأعد المحاولة.' : res.ex.tested !== 'yes' ? 'هذا التمرين ما زال تحت التجربة. راجع النتيجة مع مدربك.' : '';
     $('resMuscles').innerHTML = '<div class="resfig">' + M.body('front', q) + M.body('back', q) + '</div><div><p><b>تعمل بقوة:</b> ' + M.names(q.p) + '.</p>' + (q.s.length ? '<p><b>تساعد:</b> ' + M.names(q.s) + '.</p>' : '') +
       '<p class="note co">هذه العضلات التي يستهدفها التمرين عادةً. الأداة تقيس زوايا المفاصل، ولا تقيس نشاط العضلة نفسها.</p></div>';
     mark();
   }
   function celebrate() {
     if (!sum || !sum.count || calm()) return;
-    var v = $('video'); v.loop = true; v.muted = true; var p = v.play(); if (p) p.catch(function () { });
+    replay();
   }
+  // The video plays once and stops on the last frame, where the sentence stays on screen.
+  function replay() { var v = $('video'); v.loop = false; v.muted = true; v.currentTime = 0; var p = v.play(); if (p) p.catch(function () { }); }
+  function playLook() { var v = $('video'); $('playBtn').hidden = coach || !v.paused || v.ended; }
+  function toggle() { var v = $('video'); if (coach) return; if (v.ended) replay(); else if (v.paused) { var p = v.play(); if (p) p.catch(function () { }); } else v.pause(); }
+  $('video').addEventListener('click', toggle); $('playBtn').addEventListener('click', toggle);
+  $('replay').addEventListener('click', function () { replay(); go($('player'), 'center'); });
+  ['play', 'pause', 'ended', 'loadeddata', 'seeked'].forEach(function (n) { $('video').addEventListener(n, playLook); });
   function mark() {
     var res = app() && app().state.res; if (!res) return; var t = $('video').currentTime || 0;
     $('repChips').querySelectorAll('button').forEach(function (b) { var r = res.reps[+b.dataset.i]; b.setAttribute('aria-current', !!r && t >= r.tStart - .02 && t < r.tEnd); });
@@ -198,5 +183,5 @@ return '<div><div class="figs">' + pose(a) + '<i></i>' + pose(b) + '</div><div c
 
   setCoach(coach); renderCards();
   window.FormUI = { verdict: verdict, onExercise: onExercise, onRender: onRender, go: go, step: step };
-  show(['library'].indexOf(location.hash.slice(1)) >= 0 ? 'library' : 'muscle');
+  show(location.hash === '#library' ? 'library' : 'video');
 })();

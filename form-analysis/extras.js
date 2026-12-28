@@ -242,19 +242,36 @@
     text('factive.app', RW / 2, RH - 26, '500 22px', '#f13b3b', 'center');
     return c;
   }
+  // The client's picture: the last frame of the video with the result on it, under the Factive logo.
+  async function buildSimple() {
+    var st = A().state, res = st.res, vid = $('video'), W = st.meta.width, H = st.meta.height, i = res.n - 1, back = vid.currentTime, wasPaused = vid.paused;
+    try { await Promise.all([document.fonts.load('700 40px "Readex Pro"'), document.fonts.load('600 28px "Readex Pro"')]); } catch (e) { }
+    var logo = await loadImg('logo.png'); vid.pause();
+    var t = Math.max(0, Math.min(vid.duration || 1e9, res.series.t[i]) - 0.02);
+    if (Math.abs(vid.currentTime - t) > 1e-3) { vid.currentTime = t; await A().once(vid, 'seeked', 4000); }
+    await new Promise(function (r) { requestAnimationFrame(function () { setTimeout(r, 60); }); });
+    var k = 1080 / W, bar = 130, c = document.createElement('canvas'); c.width = 1080; c.height = Math.round(H * k) + bar; var g = c.getContext('2d');
+    g.fillStyle = '#14161a'; g.fillRect(0, 0, c.width, c.height);
+    if (logo) { var lh = 62, lw = logo.width * lh / logo.height; g.drawImage(logo, 1080 - 40 - lw, 34, lw, lh); }
+    var fs = 40; do { g.font = '700 ' + fs + 'px ' + FONT; fs -= 2; } while (g.measureText(res.ex.name).width > 560 && fs > 20);
+    g.fillStyle = '#fff'; g.direction = 'rtl'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(res.ex.name, 40, bar / 2);
+    g.save(); g.translate(0, bar); g.drawImage(vid, 0, 0, 1080, c.height - bar); window.FormHud.paint(g, 1080, c.height - bar, i, st.hud); g.restore();
+    if (wasPaused) vid.currentTime = back; else { vid.currentTime = back; vid.play().catch(function () { }); }
+    return c;
+  }
   function wireReport() {
     if (!$('repCard')) return;
-    $('repBuild').addEventListener('click', function () {
-      var btn = this; btn.disabled = true; $('repMsg').textContent = 'جارٍ إعداد التقرير…';
-      buildReport().then(function (c) {
+    [['repBuild', buildSimple], ['repFull', buildReport]].forEach(function (z) { $(z[0]).addEventListener('click', function () {
+      var btn = this; btn.disabled = true; $('repMsg').textContent = 'جارٍ تجهيز الصورة…'; window.FormUI.go($('repCard'), 'center');
+      z[1]().then(function (c) {
         return new Promise(function (r) { c.toBlob(r, 'image/png'); });
       }).then(function (blob) {
         reportBlob = blob; var img = $('repImg'); if (img.src) URL.revokeObjectURL(img.src);
         img.src = URL.createObjectURL(blob); img.hidden = false; $('repSave').hidden = false;
         $('repShare').hidden = !(navigator.canShare && navigator.canShare({ files: [new File([blob], 'report.png', { type: 'image/png' })] }));
-        $('repMsg').textContent = '';
+        $('repMsg').textContent = document.body.classList.contains('embed') ? 'اضغط مطوّلًا على الصورة لحفظها أو إرسالها.' : ''; img.onload = function () { window.FormUI.go(img, 'center'); };
       }).catch(function (e) { $('repMsg').textContent = String(e && e.message || e); }).then(function () { btn.disabled = false; });
-    });
+    }); });
     function name() { var st = A().state, who = ($('repName').value || '').trim(); return 'تقرير ' + st.res.ex.name.replace(/[\\/:*?"<>|]/g, ' ') + (who ? ' - ' + who.replace(/[\\/:*?"<>|]/g, ' ') : '') + '.png'; }
     $('repSave').addEventListener('click', function () { if (reportBlob) download(reportBlob, name()); });
     $('repShare').addEventListener('click', function () {

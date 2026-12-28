@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>تحليل أداء التمرين · فاكتف</title>
-<meta name="claude:search" content="Factive exercise form analysis in Arabic. Three simple screens: tap a muscle on the body map, place the phone 2 to 3 metres away, add a video. Then plain answers anyone can read: did the muscle work hard enough (how close to failure, how many reps were left), was the speed right on the way up and down, and one thing to do next time, shown by a moving figure that counts the seconds. Animated figures show 18 exercises; a coach view holds the detailed angles. Includes a library of 23 muscles. Right-to-left, black and red.">
+<meta name="claude:search" content="Factive exercise form analysis in Arabic. Add a video, tap the exercise once, and the analysis runs on the device. The result is the video itself: the rep number with a running clock on top, a list of rep times, green when the speed is right and orange when too fast, whether the hips stayed on the seat, and one sentence at the end on how close the set was to muscle failure. 21 exercises with moving figures, a library of 23 muscles, and a coach view with the detailed angles. Right-to-left, black and red.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,54 +12,30 @@
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a href="#muscle" class="logo"><img src="logo.png" alt="Factive، البداية"></a><h1>تحليل أداء التمرين</h1>
+  <a href="#video" class="logo"><img src="logo.png" alt="Factive، البداية"></a><h1>تحليل أداء التمرين</h1>
   <nav><a href="#library">العضلات</a><button type="button" id="coachBtn" aria-pressed="false">للمدرب</button></nav>
 </div></header>
-<ol id="dots" aria-label="الخطوات"><li data-d="1"><b>1</b>العضلة</li><li data-d="2"><b>2</b>الهاتف</li><li data-d="3"><b>3</b>الفيديو</li></ol>
+<ol id="dots" aria-label="الخطوات"><li data-d="1"><b>1</b>الفيديو</li><li data-d="2"><b>2</b>التمرين</li></ol>
 <p class="err wrap" id="error" role="alert" hidden></p>
 
 <main>
-<section class="scr" data-s="muscle"><div class="wrap">
-  <h2>اختر العضلة</h2><p class="lead">اضغط عليها في الجسم.</p>
-  <div id="bodies"></div>
-  <p id="mSay" aria-live="polite"></p>
-  <div id="groups" role="group" aria-label="العضلات"></div>
-</div></section>
-
-<section class="scr" data-s="exercise" hidden><div class="wrap">
-  <h2>اختر التمرين</h2><p class="lead" id="exLead"></p>
-  <div id="exCards"></div>
-  <a class="back" href="#muscle">رجوع</a>
-</div></section>
-
-<section class="scr" data-s="phone" hidden><div class="wrap">
-  <h2>أبعِد الهاتف</h2><p class="lead">حتى يظهر جسمك كاملًا في الشاشة.</p>
-  <div class="far">
-    <figure class="photo"><img src="distance.jpg" alt="هاتف على حامل، وعلى بُعد مترين إلى ثلاثة أمتار لاعب يظهر جسمه كاملًا في الشاشة">
-      <svg viewBox="0 0 300 200" aria-hidden="true"><path class="ray" d="M84 177H212"/><path class="tip" d="M91 170L84 177L91 184M205 170L212 177L205 184"/></svg><b>2 إلى 3 أمتار</b></figure>
-    <div class="see"><div class="phoneframe"><svg id="moveBig" role="img"></svg><i id="pace"></i></div>
-      <p><b id="viewSay"></b><span id="viewSub"></span></p></div>
-  </div>
-  <a class="primary big" href="#video">جاهز</a>
-  <a class="back" href="#exercise">رجوع</a>
-  <div class="co card"><h3>إرشادات التصوير للمدرب</h3><div id="guide"></div><p class="note" id="exInfo"></p></div>
-</div></section>
-
-<section class="scr" data-s="video" hidden><div class="wrap">
-  <h2>أضف الفيديو</h2><p class="lead">التمرين: <b id="step2Ex"></b></p>
-  <label class="add" id="drop"><span class="plus" aria-hidden="true"></span><video id="dropVid" muted playsinline preload="metadata"></video>
-    <b id="dropTitle">أضف فيديو</b><small id="dropSub">من الألبوم أو الكاميرا</small>
-    <input type="file" id="file" accept="video/*"></label>
+<section class="scr" data-s="video"><div class="wrap">
+  <h2>أضف الفيديو</h2><p class="lead" id="preLine" hidden>التمرين: <b id="step2Ex"></b> <button type="button" id="preClear">تغيير</button></p>
+  <label class="add" id="drop"><span class="plus" aria-hidden="true"></span>
+    <b>اختر فيديو</b><small>من الألبوم أو الكاميرا</small>
+    <input type="file" id="file" accept="video/*" aria-label="اختر فيديو"></label>
+  <button id="go" disabled hidden>ابدأ التحليل</button>
+  <div class="tip"><img src="distance.jpg" alt="هاتف على حامل، ولاعب يظهر جسمه كاملًا في الشاشة"><p><b>أبعِد الهاتف 2 إلى 3 أمتار</b>وثبّته، وخلّ جسمك كامل يظهر.</p></div>
   <p class="lead small">الفيديو يبقى على جهازك.</p>
-  <button class="primary big co" id="go" disabled>ابدأ التحليل</button>
-  <a class="back" href="#phone">رجوع</a>
+  <button type="button" class="back" id="demoGo">شاهد مثالًا للنتيجة (شخصية مرسومة)</button>
+  <div class="co card"><h3>إرشادات التصوير للمدرب</h3><div id="guide"></div><p class="note" id="exInfo"></p></div>
   <div class="co card" id="setup"><details>
       <summary>خيارات إضافية</summary>
       <div class="row">
         <label>الجهة <select id="side"><option value="auto">تلقائي</option><option value="left">اليسرى</option><option value="right">اليمنى</option></select></label>
         <label>الطول (سم، اختياري) <input type="number" id="heightCm" min="120" max="230" placeholder="—"></label>
         <label>دقة التحليل <select id="fps"><option value="auto">كل لقطات الفيديو (قراءة سريعة)</option><option value="30">30 لقطة/ث</option><option value="15">سريعة (15 لقطة/ث)</option></select></label>
-        <label>النموذج <select id="model"><option value="heavy">الأدق</option><option value="full">الأسرع</option></select></label>
+        <label>النموذج <select id="model"><option value="heavy">الأدق</option><option value="full" selected>الأسرع</option></select></label>
       </div>
       <p class="note">الطول يُستخدم فقط لتقدير سرعة اليد بالسنتيمتر، وهو تقدير تقريبي.</p>
     </details>
@@ -70,6 +46,13 @@
       <div class="row" style="margin-top:10px"><button id="resetSettings">استعادة القيم الافتراضية</button></div>
     </details>
   </div>
+</div></section>
+
+<section class="scr" data-s="exercise" hidden><div class="wrap">
+  <h2>ما هو التمرين؟</h2><p class="lead">اضغط عليه ويبدأ التحليل.</p>
+  <div id="groups" role="group" aria-label="تصفية حسب العضلة"></div>
+  <div id="exCards"></div>
+  <a class="back" href="#video">تغيير الفيديو</a>
 </div></section>
 
 <section class="scr" data-s="run" hidden><div class="wrap">
@@ -85,6 +68,17 @@
 
 <section class="scr light" data-s="result" hidden><div class="wrap"><div id="results" hidden>
   <div class="card none" id="noCard"><h2 id="noSay"></h2><p id="noSub"></p></div>
+  <div class="player" id="player"><video id="video" playsinline muted></video><canvas id="overlay" aria-hidden="true"></canvas><button type="button" id="playBtn" aria-label="تشغيل الفيديو" hidden></button></div>
+  <p class="sr" id="hudWords"></p>
+  <p class="warn wide" id="cWarn"></p>
+  <div class="after noprint"><button type="button" id="replay">شاهد مرة ثانية</button><button type="button" class="primary" id="repBuild">شارك النتيجة</button></div>
+  <div class="noprint" id="repCard">
+      <p class="note" id="repMsg"></p>
+      <img id="repImg" alt="صورة النتيجة" hidden>
+      <div class="after"><button id="repSave" class="ext" hidden>تنزيل الصورة</button><button id="repShare" class="ext" hidden>مشاركة</button></div>
+  </div>
+  <a class="primary big noprint" href="#video" id="again">فيديو جديد</a>
+  <div class="co" id="coachBox"><h2 class="coh">تفاصيل للمدرب</h2>
   <div class="card ask" id="failCard">
     <h2>هل تعبت العضلة كفاية؟</h2>
     <div class="ans"><i class="mark" id="fMark" aria-hidden="true"></i><p class="verdict" id="fSay"></p></div>
@@ -105,26 +99,13 @@
     <div id="repChips"></div>
     <p class="note" id="tKey"></p>
   </details>
-  <p class="warn wide" id="cWarn"></p>
-  <div class="card"><h2>شاهد أداءك</h2>
-<div class="player" id="player"><video id="video" controls playsinline muted></video><canvas id="overlay"></canvas></div>
-    </div>
   <div class="card dark co"><h2>عضلات هذا التمرين</h2><div id="resMuscles"></div></div>
-    <div class="card noprint" id="repCard">
-      <h2>شارك النتيجة</h2>
-      <p class="note">صورة واحدة فيها النتيجتان، جاهزة للإرسال إلى مدربك.</p>
+  <div class="card noprint"><h2>التقرير الكامل</h2>
       <div class="row">
-        <label>اسمك (اختياري) <input id="repName" type="text" maxlength="40"></label>
-        <label class="co" style="flex:1;min-width:240px">ملاحظة المدرب (اختيارية، تحل محل الملاحظات الآلية) <input id="repNote" type="text" maxlength="400" style="width:100%"></label>
-        <button class="primary" id="repBuild">جهّز الصورة</button>
-        <button id="repSave" class="ext" hidden>تنزيل الصورة</button>
-        <button id="repShare" class="ext" hidden>مشاركة</button>
-      </div>
-      <p class="note" id="repMsg"></p>
-      <img id="repImg" alt="تقرير أداء التمرين" hidden style="max-width:320px;width:100%;border:1px solid var(--line);border-radius:12px;margin-top:8px">
-    </div>
-  <a class="primary big noprint" href="#muscle" id="again">فيديو جديد</a>
-  <div class="co" id="coachBox"><h2 class="coh">تفاصيل للمدرب</h2>
+        <label>اسم المشترك (اختياري) <input id="repName" type="text" maxlength="40"></label>
+        <label style="flex:1;min-width:240px">ملاحظة المدرب (اختيارية، تحل محل الملاحظات الآلية) <input id="repNote" type="text" maxlength="400" style="width:100%"></label>
+        <button class="primary" id="repFull">جهّز التقرير</button>
+      </div></div>
   <label class="card noprint">تمرين الفيديو (غيّره إن اختير خطأ) <select id="ex"></select></label>
 
     <div class="card">
@@ -190,8 +171,10 @@
 <script src="muscle-shapes.js"></script>
 <script src="muscles.js"></script>
 <script src="moves.js"></script>
+<script src="hud.js"></script>
 <script src="ui.js"></script>
 <script src="extras.js"></script>
 <script src="app.js"></script>
+<script src="demo.js"></script>
 </body>
 </html>
