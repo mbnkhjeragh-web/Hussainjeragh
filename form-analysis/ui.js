@@ -24,7 +24,7 @@
     if (s !== 'video') $('error').hidden = true;
     if (s === 'video') { $('file').value = ''; $('preLine').hidden = !pre; }
     if (s === 'library') atlas();
-    if (s === 'result') celebrate(); else $('video').pause();
+    if (s === 'result') { celebrate(); window.dispatchEvent(new Event('form-result')); } else $('video').pause();
     window.scrollTo(0, 0);
   }
   function step(s) { if (s === 'run') return show('run'); if (location.hash === '#' + s) show(s); else location.hash = s; }
@@ -186,6 +186,6 @@ return '<div><div class="figs">' + pose(a) + '<i></i>' + pose(b) + '</div><div c
   $('atlas').addEventListener('click', function (e) { var b = e.target.closest('[data-ex]'); if (b) start(b.dataset.ex); });
 
   setCoach(coach); renderCards();
-  window.FormUI = { verdict: verdict, onExercise: onExercise, onRender: onRender, go: go, step: step };
+  window.FormUI = { start: start, verdict: verdict, onExercise: onExercise, onRender: onRender, go: go, step: step };
   show(location.hash === '#library' ? 'library' : 'video');
 })();
