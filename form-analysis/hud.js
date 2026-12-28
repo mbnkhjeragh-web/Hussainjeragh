@@ -114,7 +114,8 @@
     if (cur) {
       var over = i >= cur.b, v = over ? cur.time : Math.min(cur.time, m.t[i] - m.t[cur.a]), bw = 54 * u, bx = (W - bw) / 2;
       box(g, bx, 3 * u, bw, 22 * u, 4 * u, 'rgba(0,0,0,.68)');
-      var off = m.up && m.up[i]; text(g, off ? 'ارتفعت عن المقعد' : 'التكرار ' + cur.n + (over && cur.fast ? ' · سريع' : ''), W / 2, 8.6 * u, 5.6 * u, 600, off ? C.mid : '#fff', 'center');
+      var off = m.up && m.up[i]; text(g, 'التكرار ' + cur.n + (over && cur.fast ? ' · سريع' : ''), W / 2, 8.6 * u, 5.6 * u, 600, '#fff', 'center');
+      if (off) { box(g, bx, 26 * u, bw, 9 * u, 3 * u, C.mid); text(g, 'ارتفعت عن المقعد', W / 2, 30.6 * u, 5.4 * u, 700, '#14161a', 'center'); }
       text(g, v.toFixed(1) + ' ث', W / 2, 17.8 * u, 10.5 * u, 700, over ? cur.color : '#fff', 'center');
     }
     // finished reps; the rows shrink, then split into two columns, so that a long set still fits above the last sentence

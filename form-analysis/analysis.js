@@ -18,7 +18,9 @@
     speedMin: 12,      // ... never below this many degrees per second
     partialFrac: 0.6,  // a movement under this share of the median range is treated as a partial, not a rep
     shortRatio: 0.7,   // a limb segment under this share of its usual on-screen length is pointing at the camera
-    maxGapSec: 0.35,   // longest tracking gap that is filled by interpolation
+    maxGapSec: 0.9,    // longest tracking gap that is filled by interpolation
+    weakVis: 0.1,      // a joint hidden for a moment: the tracker's own guess of where it is, above this visibility,
+    weakSec: 1.2,      // ... is used for up to this long, so that a rep is not lost behind a weight or a machine
     edge: 0.05         // point A and point B are read where the first and last 5% of the path are crossed
   };
 
@@ -154,6 +156,28 @@
     return hi >= lo ? hi - lo : NaN;
   }
 
+  /* When a limb is covered, the tracker often puts it in a wrong place with full confidence: the angle leaps away and leaps back,
+     and one rep is read as two. A leap is a change several times faster than this set's own movement. Between a leap and the
+     opposite leap that undoes it, the reading is dropped and the gap is bridged like any other. An explosive but real lift is
+     fast too, but the limb keeps its length: a leap must also change the limb's length on screen by a third (la, lb). */
+  function leaps(a, la, lb, dt) {
+    var n = a.length, w = Math.max(2, Math.round(0.1 / dt)), d = new Float64Array(n), mv = [], i, ev = [], out = [];
+    for (i = 0; i + w < n; i++) { d[i] = a[i + w] - a[i]; if (fin(d[i]) && Math.abs(d[i]) > 2) mv.push(Math.abs(d[i])); }
+    var lim = Math.max(20, 3 * pct(mv, 0.7)); if (!fin(lim)) return out;
+    for (i = 0; i + w < n; i++) {
+      if (!(Math.abs(d[i]) >= lim)) continue;
+      var sg = d[i] > 0 ? 1 : -1, s = i; while (i + 1 + w < n && d[i + 1] * sg >= lim) i++;
+      ev.push({ s: s, e: i + w, sg: sg, d: a[i + w] - a[s] });
+    }
+    function jump(l, x, y) { return Math.min(l[x], l[y]) < 0.67 * Math.max(l[x], l[y]); }
+    ev = ev.filter(function (z) { var x = Math.max(0, z.s - 1), y = Math.min(n - 1, z.e + 1); return jump(la, x, y) || jump(lb, x, y); });
+    for (i = 0; i + 1 < ev.length; i++) {
+      var p = ev[i], q = ev[i + 1];
+      if (p.sg !== q.sg && (q.e - p.s) * dt <= 1.6 && Math.abs(a[q.e] - a[p.s]) < 0.6 * Math.max(Math.abs(p.d), Math.abs(q.d))) { out.push([p.s, q.e]); i++; }
+    }
+    return out;
+  }
+
   /* ex = { primary, secondary|null, rest:'max'|'min', eccFirst:bool, criteria:[...], limits:{rom,ecc,drift,sway}, view }
      rest = where the main angle sits between reps (max = joint open). eccFirst = the rep starts with the lowering. */
   function analyze(input, ex, userOpts) {
@@ -187,13 +211,27 @@
     }
     var names = Object.keys(need), T = {};
     names.forEach(function (x) { T[x] = rawTrack(frames, J[x]); });
+    // Each joint stands on its own: a hidden hip must not throw away a rep of an arm that is in plain sight.
     var validCount = 0, visSum = 0;
     for (i = 0; i < n; i++) {
-      var v = 1; for (k = 0; k < names.length; k++) v = Math.min(v, T[names[k]].v[i]);
-      visSum += v;
-      if (v >= o.minVis) validCount++;
-      else for (k = 0; k < names.length; k++) { T[names[k]].x[i] = NaN; T[names[k]].y[i] = NaN; }
+      var v = 1; for (k = 0; k < pj.length; k++) v = Math.min(v, T[pj[k]].v[i]);
+      visSum += v; if (v >= o.minVis) validCount++;
     }
+    names.forEach(function (x) {
+      var q = T[x], a = 0, b, m, main = pj.indexOf(x) >= 0;
+      while (a < n) {
+        if (q.v[a] >= o.minVis) { a++; continue; }
+        b = a; while (b < n && q.v[b] < o.minVis) b++;
+        var brief = main && a > 0 && b < n && (b - a) * dt <= o.weakSec;
+        for (m = a; m < b; m++) if (!(brief && q.v[m] >= o.weakVis)) { q.x[m] = NaN; q.y[m] = NaN; }
+        a = b;
+      }
+    });
+    var pq = pj.map(function (x) { return T[x]; }), rawA = new Float64Array(n), spk = Math.max(3, Math.round(0.1 / dt));
+    for (i = 0; i < n; i++) rawA[i] = pq.every(function (q) { return fin(q.x[i]); }) ? angleAt(pq[0].x[i], pq[0].y[i], pq[1].x[i], pq[1].y[i], pq[2].x[i], pq[2].y[i]) : NaN;
+    var len = function (u, z) { var l = new Float64Array(n); for (var m = 0; m < n; m++) l[m] = Math.sqrt(Math.pow(u.x[m] - z.x[m], 2) + Math.pow(u.y[m] - z.y[m], 2)); return despike(l, spk); };
+    leaps(despike(rawA, spk), len(pq[0], pq[1]), len(pq[2], pq[1]), dt).forEach(function (z) { for (var m = z[0]; m <= z[1]; m++) pq.forEach(function (q) { q.x[m] = NaN; q.y[m] = NaN; }); });
+    var hiddenN = 0; for (i = 0; i < n; i++) if (!pq.every(function (q) { return fin(q.x[i]) && q.v[i] >= o.minVis; })) hiddenN++;
     var maxGap = Math.max(1, Math.round(o.maxGapSec / dt)), h = Math.max(1, Math.round(0.035 / dt)), hs = Math.max(3, Math.round(0.1 / dt));
     names.forEach(function (x) { T[x].x = smooth(interp(despike(T[x].x, hs), maxGap), h); T[x].y = smooth(interp(despike(T[x].y, hs), maxGap), h); });
 
@@ -207,7 +245,7 @@
     Object.keys(ANGLE_JOINTS).forEach(function (a) {
       var q = ANGLE_JOINTS[a]; if (!T[q[0]] || !T[q[1]] || !T[q[2]]) return;
       var arr = new Float64Array(n);
-      for (var m = 0; m < n; m++) arr[m] = fin(T[q[1]].x[m]) ? angleAt(T[q[0]].x[m], T[q[0]].y[m], T[q[1]].x[m], T[q[1]].y[m], T[q[2]].x[m], T[q[2]].y[m]) : NaN;
+      for (var m = 0; m < n; m++) arr[m] = fin(T[q[0]].x[m]) && fin(T[q[1]].x[m]) && fin(T[q[2]].x[m]) ? angleAt(T[q[0]].x[m], T[q[0]].y[m], T[q[1]].x[m], T[q[1]].y[m], T[q[2]].x[m], T[q[2]].y[m]) : NaN;
       ang[a] = arr;
     });
     if (T.el) phi = new Float64Array(n);
@@ -323,16 +361,21 @@
     // A movement far shorter than the set's typical rep (e.g. picking up the bar) is marked partial and left out by default.
     var medRom = pct(reps.map(function (x) { return x.rom; }), 0.5);
     reps.forEach(function (x) { x.partial = reps.length >= 3 && x.rom < o.partialFrac * medRom; if (x.partial) x.include = false; });
+    // Getting into position: a first movement clearly bigger than every later rep, with a long wait after it, is not a rep.
+    if (reps.length >= 4) {
+      var f = reps[0], later = reps.slice(1), rest1 = later.slice(0, -1).map(function (x) { return x.btm; });
+      if (f.rom > 1.2 * Math.max.apply(null, later.map(function (x) { return x.rom; })) && f.btm > 0.8 && f.btm > 2 * pct(rest1, 0.5)) { f.partial = true; f.include = false; }
+    }
 
     // Foreshortening: a limb moving in the camera's plane keeps its length on screen. If one of the two segments of the
     // main angle shrinks a lot, the limb is pointing towards or away from the camera and the 2D angle cannot be trusted.
     var pA = T[pj[0]], pB = T[pj[1]], pC = T[pj[2]], l1 = new Float64Array(n), l2 = new Float64Array(n), ratio = new Float64Array(n);
     for (i = 0; i < n; i++) {
-      l1[i] = fin(pB.x[i]) ? Math.sqrt(Math.pow(pA.x[i] - pB.x[i], 2) + Math.pow(pA.y[i] - pB.y[i], 2)) : NaN;
-      l2[i] = fin(pB.x[i]) ? Math.sqrt(Math.pow(pC.x[i] - pB.x[i], 2) + Math.pow(pC.y[i] - pB.y[i], 2)) : NaN;
+      l1[i] = fin(pB.x[i]) && fin(pA.x[i]) ? Math.sqrt(Math.pow(pA.x[i] - pB.x[i], 2) + Math.pow(pA.y[i] - pB.y[i], 2)) : NaN;
+      l2[i] = fin(pB.x[i]) && fin(pC.x[i]) ? Math.sqrt(Math.pow(pC.x[i] - pB.x[i], 2) + Math.pow(pC.y[i] - pB.y[i], 2)) : NaN;
     }
     var ref1 = pct(l1, 0.9), ref2 = pct(l2, 0.9), inRep = 0, shortN = 0;
-    for (i = 0; i < n; i++) ratio[i] = fin(l1[i]) ? Math.min(l1[i] / ref1, l2[i] / ref2) : NaN;
+    for (i = 0; i < n; i++) ratio[i] = fin(l1[i]) && fin(l2[i]) ? Math.min(l1[i] / ref1, l2[i] / ref2) : NaN;
     reps.forEach(function (x) {
       var seg = []; for (var m = x.i1s; m <= x.i2e; m++) if (fin(ratio[m])) { seg.push(ratio[m]); inRep++; if (ratio[m] < o.shortRatio) shortN++; }
       x.flat = pct(seg, 0.05); x.unreliable = x.flat < o.shortRatio - 0.1;
@@ -344,7 +387,7 @@
       var tl = Math.sqrt(Math.pow(T.sh.x[i] - T.hip.x[i], 2) + Math.pow(T.sh.y[i] - T.hip.y[i], 2));
       if (tl > 0) sr.push(Math.abs(os.x[i] - T.sh.x[i]) / tl);
     }
-    var q = { secondaryDropped: secondaryDropped, validFrac: n ? validCount / n : 0, visMean: n ? visSum / n : 0, sideRatio: pct(sr, 0.5), fps: 1 / dt,
+    var q = { secondaryDropped: secondaryDropped, hiddenFrac: n ? hiddenN / n : 0, validFrac: n ? validCount / n : 0, visMean: n ? visSum / n : 0, sideRatio: pct(sr, 0.5), fps: 1 / dt,
       width: input.width, height: input.height, detected: 0 };
     for (i = 0; i < n; i++) if (frames[i].lm) q.detected++;
     q.detectedFrac = n ? q.detected / n : 0;

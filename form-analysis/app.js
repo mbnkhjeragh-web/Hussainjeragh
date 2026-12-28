@@ -477,7 +477,7 @@
   // Shared with extras.js (calibration, report, filming guide, side comparison).
   function store() { try { localStorage.setItem(SKEY, JSON.stringify(saved)); } catch (e) { } }
   window.FormApp = {
-    state: state, f: f, colorFor: colorFor, critName: critName, currentEx: currentEx, base: base, paintOverlay: paintOverlay, once: once, redraw: function () { tick(true); },
+    state: state, f: f, colorFor: colorFor, critName: critName, currentEx: currentEx, base: base, paintOverlay: paintOverlay, once: once, redraw: function () { tick(true); }, refresh: function () { render(false); tick(true); },
     getSaved: function () { return saved; },
     setSaved: function (obj) { saved = obj || {}; store(); rescore(); },
     setLimits: function (exId, limits) { if (saved[exId] && saved[exId].con && !limits.con) limits.con = saved[exId].con; saved[exId] = limits; store(); rescore(); }

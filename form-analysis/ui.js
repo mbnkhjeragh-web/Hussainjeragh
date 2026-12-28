@@ -122,6 +122,9 @@
   function onRender(res) {
     var q = mapOf(res.ex.id), A = app(), s = sum = window.FormAnalysis.summarize(res.reps, res.ex), low = res.quality.level === 'low', side = res.ex.view === 'side' ? 'صوّر من الجنب' : 'صوّر من الأمام';
     $('results').classList.toggle('empty', !s.count); $('repCard').hidden = $('repBuild').hidden = $('replay').hidden = !s.count; $('repImg').hidden = $('repSave').hidden = $('repShare').hidden = true; $('repMsg').textContent = '';
+    // One tap removes a movement that was not a rep (or brings back one that was left out).
+    var k = 0, hud = app().state.hud; $('fixBox').hidden = !res.reps.length;
+    $('fixReps').innerHTML = res.reps.map(function (x, i) { var y = x.include && hud ? hud.reps[k++] : null; return '<button type="button" data-fix="' + i + '" aria-pressed="' + !!x.include + '"><b>' + (y ? y.n : 'ملغاة') + '</b><span>' + (y ? y.time : x.con + x.peak + x.ecc).toFixed(1) + ' ث</span></button>'; }).join('');
     $('hudWords').textContent = s.count ? window.FormHud.words(app().state.hud) : '';
     $('noSay').textContent = 'تعذّر حساب التكرارات'; $('noSub').textContent = 'صوّر مرة ثانية: جسمك كامل، والهاتف بعيد وثابت.';
     if (s.count) {
@@ -146,7 +149,7 @@ return '<div><div class="figs">' + pose(a) + '<i></i>' + pose(b) + '</div><div c
       $('tKey').innerHTML = '<span class="key"><span><i></i>' + o.w[0] + '</span><span><i class="back2"></i>' + o.w[1] + '</span>' + (t.share < 1 ? '<span><i class="fast"></i>أسرع من المطلوب</span>' : '') + '</span>اضغط على أي عدّة لمشاهدتها في الفيديو.';
       $('nSay').textContent = o.next;
     }
-    $('cWarn').textContent = !s.count ? '' : low && res.quality.validFrac >= 0.8 ? 'زاوية التصوير مائلة، فالنتيجة تقريبية. ' + side + ' المرة القادمة.' : low ? 'التصوير غير واضح كفاية، فالأزمنة قد لا تكون دقيقة. ' + side + ' وأعد المحاولة.' : res.ex.tested !== 'yes' ? 'هذا التمرين ما زال تحت التجربة. راجع النتيجة مع مدربك.' : '';
+    $('cWarn').textContent = !s.count ? '' : res.quality.hiddenFrac > 0.1 ? 'جزء من الحركة كان مغطى، فتأكد من العدّ. خلّ الجهاز ما يغطي ' + ({ knee: 'رجلك', hip: 'جسمك' }[res.ex.primary] || 'ذراعك') + '.' : low && res.quality.validFrac >= 0.8 ? 'زاوية التصوير مائلة، فالنتيجة تقريبية. ' + side + ' المرة القادمة.' : low ? 'التصوير غير واضح كفاية، فالأزمنة قد لا تكون دقيقة. ' + side + ' وأعد المحاولة.' : res.ex.tested !== 'yes' ? 'هذا التمرين ما زال تحت التجربة. راجع النتيجة مع مدربك.' : '';
     $('resMuscles').innerHTML = '<div class="resfig">' + M.body('front', q) + M.body('back', q) + '</div><div><p><b>تعمل بقوة:</b> ' + M.names(q.p) + '.</p>' + (q.s.length ? '<p><b>تساعد:</b> ' + M.names(q.s) + '.</p>' : '') +
       '<p class="note co">هذه العضلات التي يستهدفها التمرين عادةً. الأداة تقيس زوايا المفاصل، ولا تقيس نشاط العضلة نفسها.</p></div>';
     mark();
@@ -162,6 +165,7 @@ return '<div><div class="figs">' + pose(a) + '<i></i>' + pose(b) + '</div><div c
   $('video').addEventListener('click', toggle); $('playBtn').addEventListener('click', toggle);
   $('replay').addEventListener('click', function () { replay(); go($('player'), 'center'); });
   ['play', 'pause', 'ended', 'loadeddata', 'seeked'].forEach(function (n) { $('video').addEventListener(n, playLook); });
+  $('fixReps').addEventListener('click', function (e) { var b = e.target.closest('[data-fix]'); if (!b) return; var i = +b.dataset.fix, x = app().state.res.reps[i]; x.include = !x.include; app().refresh(); var again = $('fixReps').querySelector('[data-fix="' + i + '"]'); if (again) again.focus(); });
   function mark() {
     var res = app() && app().state.res; if (!res) return; var t = $('video').currentTime || 0;
     $('repChips').querySelectorAll('button').forEach(function (b) { var r = res.reps[+b.dataset.i]; b.setAttribute('aria-current', !!r && t >= r.tStart - .02 && t < r.tEnd); });

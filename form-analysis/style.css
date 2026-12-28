@@ -141,3 +141,6 @@ body.embed .ext { display:none !important; }
 #preClear { background:none; border:0; color:#fff; text-decoration:underline; text-underline-offset:4px; padding:6px 8px; }
 #groups { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:0 0 14px; } #groups button { min-height:44px; padding:6px 16px; font-size:16px; border-radius:99px; } #groups [aria-pressed=true] { background:#d92b2b; border-color:#d92b2b; }
 #exCards { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); }
+
+.fix { max-width:460px; margin:0 auto 14px; text-align:center; } .fix summary { cursor:pointer; min-height:44px; line-height:44px; text-decoration:underline; text-underline-offset:5px; } .fix p { margin:0 0 10px; font-size:16px; }
+#fixReps { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; } #fixReps button { min-width:72px; min-height:56px; border-radius:14px; padding:6px 10px; } #fixReps b, #fixReps span { display:block; line-height:1.4; } #fixReps [aria-pressed=false] { opacity:.6; border-style:dashed; } #fixReps [aria-pressed=false] span { text-decoration:line-through; }
