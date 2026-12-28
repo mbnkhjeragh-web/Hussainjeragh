@@ -21,6 +21,8 @@
     maxGapSec: 0.9,    // longest tracking gap that is filled by interpolation
     weakVis: 0.1,      // a joint hidden for a moment: the tracker's own guess of where it is, above this visibility,
     weakSec: 1.2,      // ... is used for up to this long, so that a rep is not lost behind a weight or a machine
+    travelFrac: 0.4,   // share of the set's largest body travel that a real rep must have
+    minRepSec: 0.5,    // a whole rep, there and back, cannot be shorter than this
     edge: 0.05         // point A and point B are read where the first and last 5% of the path are crossed
   };
 
@@ -359,8 +361,21 @@
     }
 
     // A movement far shorter than the set's typical rep (e.g. picking up the bar) is marked partial and left out by default.
-    var medRom = pct(reps.map(function (x) { return x.rom; }), 0.5);
-    reps.forEach(function (x) { x.partial = reps.length >= 3 && x.rom < o.partialFrac * medRom; if (x.partial) x.include = false; });
+    // Nobody lifts and returns a weight in under half a second: such a "rep" is the tracker's point jumping. The same goes
+    // for one that lasts under a third of the set's typical rep.
+    var spans = reps.map(function (x) { return (x.i2e - x.i1s) * dt; });
+    var medSpan = pct(spans.filter(function (d) { return d >= o.minRepSec; }), 0.5);
+    reps.forEach(function (x, k) { x.blip = spans[k] < o.minRepSec || spans[k] < medSpan / 3; });
+    // Second opinion, from the body's position instead of the joint's angle. In a squat or lunge the shoulders really go down
+    // towards the feet; in a pull-up, pulldown or push-up the shoulders and hands really come closer. Bending a knee to step
+    // or walk out does neither, so a "rep" with under 40% of the set's largest such travel is not one.
+    var travel = bodyTravel(frames, ex.id, n, Math.max(1, Math.round(0.1 / dt)));
+    if (travel) {
+      var dips = reps.map(function (x) { return Math.max(travel[x.a], travel[x.c]) - travel[x.b]; }), big = Math.max.apply(null, dips.filter(fin));
+      if (big >= 0.25) reps.forEach(function (x, k) { if (fin(dips[k]) && dips[k] < o.travelFrac * big) x.blip = true; });
+    }
+    var medRom = pct(reps.filter(function (x) { return !x.blip; }).map(function (x) { return x.rom; }), 0.5);
+    reps.forEach(function (x) { x.partial = x.blip || (reps.length >= 3 && x.rom < o.partialFrac * medRom); if (x.partial) x.include = false; });
     // Getting into position: a first movement clearly bigger than every later rep, with a long wait after it, is not a rep.
     if (reps.length >= 4) {
       var f = reps[0], later = reps.slice(1), rest1 = later.slice(0, -1).map(function (x) { return x.btm; });
@@ -399,6 +414,26 @@
 
     return { side: side, sideStats: stats, facing: facing, dt: dt, n: n, H: H, cmPerPx: cmPerPx, opts: o, ex: ex, rest: rest,
       series: { t: t, primary: P, secondary: S2, lean: lean, s: s, T: T }, joints: J, reps: reps, quality: q };
+  }
+
+  // Height of the shoulders over the feet (squat, lunge) or distance in height between shoulders and hands (pull-up, pulldown,
+  // push-up), in trunk lengths, steadied over a short window. Null when the exercise has no such travel or it was not seen.
+  function bodyTravel(frames, id, n, w) {
+    var legs = id === 'squat' || id === 'lunge';
+    if (!legs && id !== 'lat_pulldown' && id !== 'pushup') return null;
+    var y = [], trunk = [], out = new Float64Array(n), i;
+    for (i = 0; i < n; i++) {
+      var m = frames[i].lm; y.push(NaN); if (!m) continue;
+      var sh = (m[11].y + m[12].y) / 2, far = legs ? Math.max(m[27].y, m[28].y) : (m[15].y + m[16].y) / 2;
+      var seen = Math.max(m[11].v, m[12].v) >= 0.5 && (legs ? Math.max(m[27].v, m[28].v) >= 0.3 : Math.max(m[15].v, m[16].v) >= 0.6);
+      if (!seen) continue;
+      y[i] = Math.abs(far - sh);
+      trunk.push(Math.hypot((m[23].x + m[24].x - m[11].x - m[12].x) / 2, (m[23].y + m[24].y - m[11].y - m[12].y) / 2));
+    }
+    var T0 = pct(trunk, 0.8);
+    if (trunk.length < 0.7 * n || !(T0 > 0)) return null;
+    for (i = 0; i < n; i++) out[i] = pct(y.slice(Math.max(0, i - w), i + w + 1), 0.5) / T0;
+    return out;
   }
 
   // Each enabled criterion is worth the same share of 100.
