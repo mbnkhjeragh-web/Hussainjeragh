@@ -36,6 +36,8 @@
     ex('incline_press_machine', 'الصدر العلوي', 'ضغط الصدر العلوي بالجهاز (جالس)', 'side', 'elbow', 'min', false, [80, 40], { sway: [4, 12] }),
     ex('low_cable_fly', 'الصدر العلوي', 'تفتيح الصدر العلوي بالكيبل (من الأسفل للأعلى)', 'side', 'shoulder', 'min', false, [60, 30],
       { secondary: 'elbow', driftName: 'ثبات انثناء الكوع', driftTip: 'حافظ على انثناء خفيف وثابت في الكوع.', drift: [15, 45], sway: [4, 15] }),
+    ex('rear_delt_fly', 'الأكتاف', 'التفتيح الخلفي (Reverse fly)', 'front', 'shoulder', 'min', false, [85,40],
+      { secondary: 'elbow', driftName: 'ثبات انثناء الكوع', driftTip: 'حافظ على انثناء خفيف وثابت في الكوع.', drift: [15, 45], sway: [5, 18], tested: 'partial' }),
     ex('lat_pulldown', 'الظهر', 'السحب العلوي (Lat Pulldown)', 'front', 'elbow', 'max', false, [90, 45], { sway: [6, 20] }),
     ex('seated_row', 'الظهر', 'التجديف جالسًا (كيبل أو جهاز)', 'side', 'elbow', 'max', false, [80, 40], { sway: [8, 25], tested: 'partial' }),
     ex('squat', 'الأرجل', 'القرفصاء (سكوات)', 'side', 'knee', 'max', true, [90, 45], { tested: 'yes' }),
