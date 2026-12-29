@@ -1,4 +1,4 @@
-// Saves sign-ups, set results and (only when the person agreed) videos. Nothing here lets anyone read data back:
+// Saves set results and (only when the person agreed) videos. Nothing here lets anyone read data back:
 // the team reads it in the Cloudflare dashboard (D1 and R2).
 const MAX_VIDEO = 90 * 1024 * 1024;
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
@@ -26,11 +26,9 @@ async function api(req, env, url) {
 
   if (route === 'POST /api/start') {
     const b = await body(req); if (!b) return bad('body');
-    const name = String(b.name || '').trim().slice(0, 80), phone = String(b.phone || '').replace(/\D/g, '');
-    if (!name || phone.length < 8 || phone.length > 15) return bad('name or phone');
     const id = crypto.randomUUID(), key = crypto.randomUUID();
-    await env.DB.prepare('INSERT INTO people (id, key, name, phone, source) VALUES (?, ?, ?, ?, ?)')
-      .bind(id, key, name, phone, String(b.source || '').slice(0, 40)).run();
+    await env.DB.prepare('INSERT INTO people (id, key, source) VALUES (?, ?, ?)')
+      .bind(id, key, String(b.source || '').slice(0, 40)).run();
     return json({ id, key });
   }
 

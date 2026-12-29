@@ -1,6 +1,6 @@
 # فاكتف: نسخة العوام
 
-صفحة مستقلة: الاسم ورقم الواتساب، ثم الفيديو، ثم التمرين (234 تمرين من قاعدة بيانات فاكتف)، ثم النتيجة، ثم موافقة اختيارية على حفظ الفيديو.
+صفحة مستقلة، بدون تسجيل: الفيديو، ثم التمرين (234 تمرين من قاعدة بيانات فاكتف)، ثم النتيجة، ثم موافقة اختيارية على حفظ الفيديو.
 التحليل يصير على هاتف الشخص. كل ملفات أداة التتبّع موجودة في `public/mp`، فما تعتمد على موقع خارجي (الخط فقط من Google Fonts).
 
 ## Deploy (Samer)
@@ -16,7 +16,13 @@ npx wrangler r2 bucket create factive-try-videos   # R2 must be enabled on the a
 npx wrangler deploy
 ```
 
-Webinar link: add `?from=webinar`; it is saved with each sign-up in `people.source`.
+Only if you already ran an earlier `schema.sql`, which had names and phone numbers, run this once before you deploy:
+
+```sh
+npx wrangler d1 execute factive-try --remote --command "ALTER TABLE people DROP COLUMN name; ALTER TABLE people DROP COLUMN phone;"
+```
+
+Webinar link: add `?from=webinar`; it is saved in `people.source`.
 
 ## Put it inside men.factive.app/factive-waitlist
 
@@ -48,15 +54,12 @@ On a plain HTML page the same thing is one line where the tool should appear:
 ```
 
 It is up to 492 px wide, grows with its content and takes the site's light look. The page's `utm_source`
-(for example `ig`) is saved as the sign-up's source.
+(for example `ig`) is saved as the source.
 
 ## Where the data is
 
-- **D1 `factive-try`**: `people` (name, phone with its country code such as `96555512345`, source) and `sets` (exercise id and name from the Factive database, our count, the person's count, seconds per rep).
+- **D1 `factive-try`**: `people` (one row for each phone or computer that got a result: a random number and the source; no names or phone numbers) and `sets` (exercise id and name from the Factive database, our count, the person's count, seconds per rep).
 - **R2 `factive-try-videos`**: only the videos people agreed to give, named `person/set`.
-
-To get the names and numbers as a file for Excel or Google Sheets, with a WhatsApp link for each person: `node names.mjs`
-(it writes `names.csv`; delete it after use).
 
 There is no public way to read any of it; use the Cloudflare dashboard and keep access to the few who need it.
 "Delete my data" on the video page removes the person's rows and videos.

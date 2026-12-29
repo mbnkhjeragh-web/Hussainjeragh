@@ -5,7 +5,7 @@
   'use strict';
   var BASE = new URL('mp', location.href.split('#')[0]).href;
   var MAX_SEC = 120, LOAD_MS = 90000, STALL_MS = 25000, SAMPLE = 24;   // tracked pictures per second of video that we aim for. Fewer is faster but changes the count (13 a second did in 27 of 147 real clips)
-  var ready = null, tsBase = 0, current = null, queue = Promise.resolve(), cpuOnly = false;
+  var ready = null, tsBase = 0, current = null, queue = Promise.resolve(), cpuOnly = false, loaded = 0;   // loaded: how much of the tracker is here, 0 to 1
 
   function limit(p, ms, msg) {
     return new Promise(function (res, rej) { var t = setTimeout(function () { rej(new Error(msg)); }, ms); p.then(function (x) { clearTimeout(t); res(x); }, function (e) { clearTimeout(t); rej(e); }); });
@@ -19,10 +19,17 @@
   }
 
   // ---------- the tracker ----------
+  // The model file, counting how much has arrived.
+  async function bytes(r) {
+    if (!r.body || !r.body.getReader) return new Uint8Array(await r.arrayBuffer());
+    var total = +r.headers.get('content-length') || 9398198, parts = [], n = 0, rd = r.body.getReader();
+    for (;;) { var x = await rd.read(); if (x.done) break; parts.push(x.value); n += x.value.length; loaded = 0.7 * Math.min(1, n / total); }
+    var out = new Uint8Array(n), at = 0; parts.forEach(function (p) { out.set(p, at); at += p.length; }); return out;
+  }
   async function build() {
     var mod = await import(BASE + '/vision_bundle.js'), files = await mod.FilesetResolver.forVisionTasks(BASE);
     var r = await fetch(BASE + '/pose_full.task'); if (!r.ok) throw new Error('model ' + r.status);
-    var model = new Uint8Array(await r.arrayBuffer()), last;
+    var model = await bytes(r), last;
     for (var d of cpuOnly ? ['CPU'] : ['GPU', 'CPU']) {
       try {
         var lm = await limit(mod.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetBuffer: model.slice(), delegate: d }, runningMode: 'VIDEO', numPoses: 1,
@@ -34,7 +41,7 @@
   }
   function warm() {
     if (!ready) {
-      var p = ready = limit(build(), LOAD_MS, 'slow').catch(function (e) { if (ready === p) ready = null; console.error(e); throw new Error('load'); });
+      var p = ready = limit(build(), LOAD_MS, 'slow').then(function (x) { loaded = 1; return x; }, function (e) { if (ready === p) ready = null; loaded = 0; console.error(e); throw new Error('load'); });
     }
     return ready;
   }
@@ -142,7 +149,7 @@
         if (holes.length && !job.cancel) {
           var lost = holes.reduce(function (a, p) { return a + p[1] - p[0]; }, 0);
           if (lost > 0.5 * v.duration) { s = []; holes = [[0, v.duration]]; }
-          var more = await bySeeking(v, job, detect, holes); if (more) s = s.concat(more).sort(function (a, b) { return a.t - b.t; });
+          job.rest(); var more = await bySeeking(v, job, detect, holes); if (more) s = s.concat(more).sort(function (a, b) { return a.t - b.t; });
         }
       } finally { next(); }
       if (job.cancel) return null;
@@ -151,10 +158,11 @@
     } finally { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); }
   }
 
+  // Progress: playing fills 0 to 0.9, picking up what was skipped the rest; a second try goes on from where the first one stopped.
   // One try, with a watchdog: no progress for STALL_MS while the page is visible counts as stuck.
   function attempt(url, job, show) {
     return new Promise(function (res, rej) {
-      var top = 0, one = { cancel: job.cancel, tick: function (x) { one.beat(); top = Math.max(top, Math.min(0.98, x)); if (!one.cancel && !job.cancel) show(top); }, beat: function () { seen = Date.now(); on = true; } };
+      var from = job.top, to = from < 0.8 ? 0.9 : 0.98, one = { cancel: job.cancel, tick: function (x) { one.beat(); if (one.cancel || job.cancel) return; job.top = Math.max(job.top, from + (to - from) * Math.min(1, x)); show(job.top); }, rest: function () { from = job.top; to = 0.98; }, beat: function () { seen = Date.now(); on = true; } };
       var seen = 0, on = false, dog = setInterval(function () {
         if (job.cancel) one.cancel = true;
         var now = Date.now(); if (document.hidden || now - round > 3000) seen = now; round = now;      // the phone was locked or busy: start waiting again
@@ -166,7 +174,7 @@
   // url -> { frames, meta }, or null when cancelled. show(fraction) reports progress. A new video cancels the one before it.
   function run(url, show) {
     if (current) current.cancel = true;
-    var job = current = { cancel: false };
+    var job = current = { cancel: false, top: 0 };
     function known(e) { return /^(video|long|load)$/.test(e.message); }
     var mine = queue.then(function () {
       if (job.cancel) return null;
@@ -179,5 +187,5 @@
     queue = mine.catch(function () { });
     return mine;
   }
-  window.Track = { warm: warm, run: run, cancel: function () { if (current) current.cancel = true; } };
+  window.Track = { warm: warm, run: run, loaded: function () { return loaded; }, cancel: function () { if (current) current.cancel = true; } };
 })();

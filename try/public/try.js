@@ -1,9 +1,8 @@
-/* Public try-out: sign up, give a video, pick the exercise (the body is already being tracked meanwhile), see the result,
+/* Public try-out: give a video, pick the exercise (the body is already being tracked meanwhile), see the result,
    and optionally let us keep the video. The count is shown, not asked about; a wrong one can be corrected. */
 (() => {
   'use strict';
-  const OWN = ['ab_hip', 'pullover', 'fly_down', 'dip', 'press_down', 'upright_row'];   // no drawn figure for these yet
-  const $ = s => document.querySelector(s), EX = window.FormExercises, MV = Object.assign({ has: id => !!EX.byId(id) && !OWN.includes(id) }, window.FormMoves), KEY = 'factive-try';
+  const $ = s => document.querySelector(s), EX = window.FormExercises, KEY = 'factive-try';
   const LIB = window.FactiveLibrary, GEAR = window.FactiveGear, AREAS = ['صدر', 'ظهر', 'أكتاف', 'بايسبس وسواعد', 'ترايسبس', 'أرجل', 'أرداف', 'بطن'];
   const FACE = { 'صدر': 'bench_bar', 'ظهر': 'pulldown', 'أكتاف': 'shoulder_machine', 'بايسبس وسواعد': 'ezbar', 'ترايسبس': 'cable_rope', 'أرجل': 'leg_press', 'أرداف': 'hip_machine', 'بطن': 'ab_machine' };
   // The database is in English; people also type the Arabic names.
@@ -19,7 +18,6 @@
   const source = (new URLSearchParams(location.search).get('from') || '').slice(0, 40);
   let clip = null, cur = null, token = 0;
   const top = '<div class="top"><img src="logo.png" alt="Factive" height="26"><span>نسخة تجريبية</span></div>';
-  const fig = id => `<svg viewBox="${MV.BOX}" data-move="${id}" aria-hidden="true">${MV.draw(id, .6)}</svg>`;
   function show(html) { $('#view').innerHTML = top + html; toTop(); const h = $('#view h1'); if (h) { h.tabIndex = -1; h.style.outline = '0'; h.focus({ preventScroll: true }); } }
   // Inside another site (see embed.js) the frame grows with the page, so that visitors never get a scroll box within a page.
   const FRAMED = window.parent !== window; if (FRAMED) document.body.classList.add('framed');
@@ -33,11 +31,11 @@
     const r = await fetch('api/' + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
     if (!r.ok) throw Object.assign(new Error('api ' + r.status), { status: r.status }); return r.json();
   }
-  // Signing up never blocks the analysis: if the server cannot be reached the details wait here and are sent with the result.
+  // Nobody signs up. When the first result is saved, the server gives this device a number, so that its owner can delete it all later.
   let signing = null;
   function signUp() {
     if (me.id) return Promise.resolve();
-    if (!signing) signing = post('start', { name: me.name, phone: me.phone, source }).then(r => { me.id = r.id; me.key = r.key; keep(); }).finally(() => { signing = null; });
+    if (!signing) signing = post('start', { source }).then(r => { me = { id: r.id, key: r.key }; keep(); }).finally(() => { signing = null; });
     return signing;
   }
   // One row for one video: written as soon as there is a result, and updated when the exercise or the count is corrected.
@@ -55,35 +53,7 @@
     k.saving = (k.saving || Promise.resolve()).catch(() => { }).then(run); k.saving.catch(e => console.error(e)); return k.saving;
   }
 
-  // Country code, flag, name, and how many digits a mobile number has there (null = not checked).
-  const LANDS = [['965', '🇰🇼', 'الكويت', 8], ['966', '🇸🇦', 'السعودية', 9], ['971', '🇦🇪', 'الإمارات', 9], ['974', '🇶🇦', 'قطر', 8], ['973', '🇧🇭', 'البحرين', 8], ['968', '🇴🇲', 'عُمان', 8], ['964', '🇮🇶', 'العراق', 10], ['962', '🇯🇴', 'الأردن', 9], ['961', '🇱🇧', 'لبنان', null], ['963', '🇸🇾', 'سوريا', 9], ['970', '🇵🇸', 'فلسطين', 9], ['967', '🇾🇪', 'اليمن', 9], ['20', '🇪🇬', 'مصر', 10], ['249', '🇸🇩', 'السودان', 9], ['218', '🇱🇾', 'ليبيا', 9], ['216', '🇹🇳', 'تونس', 8], ['213', '🇩🇿', 'الجزائر', 9], ['212', '🇲🇦', 'المغرب', 9], ['90', '🇹🇷', 'تركيا', 10], ['98', '🇮🇷', 'إيران', 10], ['91', '🇮🇳', 'الهند', 10], ['44', '🇬🇧', 'بريطانيا', 10], ['1', '🇺🇸', 'أمريكا وكندا', 10], ['49', '🇩🇪', 'ألمانيا', null], ['33', '🇫🇷', 'فرنسا', 9], ['34', '🇪🇸', 'إسبانيا', 9], ['61', '🇦🇺', 'أستراليا', 9]];
-  const land = cc => LANDS.find(l => l[0] === cc) || LANDS[0];
-  // What was typed or filled in by the phone -> { cc, phone } with the full number, or null. A number that already carries its code wins over the menu.
-  function number(text, cc) {
-    const t = text.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776).trim(), fits = (l, n) => l[3] ? n.length === l[3] : n.length >= 6 && n.length <= 12;
-    let d = t.replace(/\D/g, ''); const full = /^\+/.test(t) || d.startsWith('00'); if (d.startsWith('00')) d = d.slice(2);
-    if (full) { const l = LANDS.filter(x => d.startsWith(x[0])).sort((a, b) => b[0].length - a[0].length)[0]; if (!l) return d.length >= 8 && d.length <= 15 ? { cc: '', phone: d } : null; cc = l[0]; d = d.slice(cc.length); }
-    const l = land(cc); if (!fits(l, d) && d.startsWith(cc) && fits(l, d.slice(cc.length))) d = d.slice(cc.length);
-    d = d.replace(/^0+/, ''); return fits(l, d) ? { cc, phone: cc + d } : null;
-  }
-
   // ---------- screens ----------
-  function hello(other) {
-    show(`<h1>صوّر مجموعتك واعرف نتيجتك</h1><p class="lead">تكراراتك، سرعتك، وقربك من الفشل العضلي.</p>
-      <form class="card" id="f" novalidate><label>الاسم<input id="name" autocomplete="name" maxlength="80"></label>
-      <label for="phone">رقم الواتساب</label><div class="tel" dir="ltr"><span class="cc"><span id="ccv" aria-hidden="true"></span><select id="cc" aria-label="رمز الدولة">${LANDS.map(l => `<option value="${l[0]}">${l[1]} ${l[2]} \u200e+${l[0]}</option>`).join('')}</select></span><input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="22"></div>
-      <button class="btn">ابدأ</button><p class="err" id="err" role="alert"></p></form>
-      <p class="note">نحفظ اسمك ورقمك ونتيجتك، وممكن نراسلك. فيديوك يبقى بجهازك إلا إذا وافقت نحفظه.</p>`);
-    const cc = $('#cc'), flag = () => { const l = land(cc.value); $('#ccv').textContent = l[1] + ' +' + l[0]; }; cc.onchange = () => { flag(); $('#phone').focus(); };
-    if (!other && me.name) { $('#name').value = me.name; if (me.cc) cc.value = me.cc; $('#phone').value = me.cc ? me.phone.slice(me.cc.length) : me.phone ? '+' + me.phone : ''; } flag();
-    $('#f').onsubmit = e => {
-      e.preventDefault();
-      const name = $('#name').value.trim(), tel = number($('#phone').value, cc.value);
-      if (!name) { $('#err').textContent = 'اكتب اسمك.'; return $('#name').focus(); }
-      if (!tel) { $('#err').textContent = 'رقم الواتساب مو صحيح.'; return $('#phone').focus(); }
-      if (name !== me.name || tel.phone !== me.phone) me = { name, phone: tel.phone }; me.cc = tel.cc; keep(); signUp().catch(() => { }); film();
-    };
-  }
   function film(err) {
     window.Track.warm().catch(() => { });
     show(`${err ? '<p class="oops" role="alert"></p>' : ''}<h1>حط فيديو مجموعتك</h1><section class="card film">
@@ -92,21 +62,29 @@
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6v12M21 6v12M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3"/></svg>بعيد 2-3 م</li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9V4l3 2M19 15v5l-3-2M5.5 7a8 8 0 0 1 14 4M18.5 17a8 8 0 0 1-14-4"/></svg><span><bdi dir="ltr">4+</bdi> تكرارات</span></li></ul>
       <button type="button" class="btn" id="go"><i class="cam"></i>صوّر أو اختر فيديو</button></section>
-      <div class="foot"><button type="button" class="link" id="who"></button><button type="button" class="link" id="del">احذف بياناتي</button></div>`);
-    $('#who').textContent = `مو ${me.name}؟`; $('#who').hidden = !me.name; $('#who').onclick = () => hello(true); if (err) $('.oops').textContent = err; $('#go').onclick = () => $('#file').click(); $('#del').onclick = askForget;
+      <p class="safe"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>بياناتك محفوظة ولا نشاركها مع أحد</p>
+      ${me.id ? '<button type="button" class="link" id="del">احذف بياناتي</button>' : ''}`);
+    if (err) $('.oops').textContent = err; $('#go').onclick = () => $('#file').click(); if (me.id) $('#del').onclick = askForget;
   }
   function drop() { token++; if (clip) { if (!clip.out) window.Track.cancel(); URL.revokeObjectURL(clip.url); } clip = cur = null; }
   // Tracking does not depend on the exercise, so it starts at once and is usually well under way when the exercise is chosen.
   function take(file) {
-    drop(); const c = clip = { file, url: URL.createObjectURL(file), t0: Date.now(), at: 0, out: null, err: null };
-    c.done = window.Track.run(c.url, x => { c.at = x; if (clip === c) bar(); }).then(out => { if (!out) throw new Error('cancelled'); c.out = out; }).catch(e => { c.err = e; }).then(() => { if (clip === c) bar(); });
+    drop(); const c = clip = { file, url: URL.createObjectURL(file), t0: Date.now(), at: 0, cold: window.Track.loaded() < 1, pc: 1, out: null, err: null };
+    c.done = window.Track.run(c.url, x => { c.at = x; }).then(out => { if (!out) throw new Error('cancelled'); c.out = out; }).catch(e => { c.err = e; }).then(() => { if (clip === c) bar(); });
     pick();
   }
+  // How far it is, 1 to 100: fetching the tracker (first visit only), then reading the video. It never goes back, and keeps
+  // creeping a little while a step gives no news, so that it does not look frozen.
+  const LOAD = .25;
   function bar() {
-    const b = $('#bar'); if (!b || !clip) return; const x = clip.at, left = (Date.now() - clip.t0) / 1000 / x * (1 - x), n = $('#pn');
-    if (clip.out) { b.value = 1; n.textContent = 'الفيديو جاهز'; } else if (clip.err) return failed(clip);
-    else if (x) { b.value = x; n.textContent = (left > 90 ? `باقي ${Math.round(left / 60)} دقايق تقريبًا` : left > 40 ? 'باقي دقيقة تقريبًا' : 'باقي أقل من دقيقة'); }
+    const b = $('#bar'), c = clip; if (!b || !c) return; if (c.err) return failed(c);
+    const goal = 100 * (c.cold ? LOAD * window.Track.loaded() + (1 - LOAD) * c.at : c.at);
+    if (c.out) c.pc = 100; else if (goal > c.pc) c.pc += Math.max(.4, (goal - c.pc) * .25); else if (c.pc < goal + 6) c.pc += .05;
+    if (!c.out) c.pc = Math.min(99, c.pc);
+    const n = Math.floor(c.pc); b.value = n; $('#pc').textContent = n + '%';
+    if (c.out) { const w = $('#pn'); if (w) w.textContent = 'الفيديو جاهز'; $('#pc').classList.add('done'); b.parentNode.classList.add('done'); }
   }
+  setInterval(bar, 100);
   function failed(c) {
     console.error(c.err); const m = c.err.message; drop();
     film(m === 'video' ? 'ما قدرنا نفتح الفيديو. جرّب فيديو ثاني.' : m === 'long' ? 'الفيديو طويل. خلّه أقل من دقيقتين.' : m === 'load' ? 'ما قدرنا نحمّل أداة التحليل. تأكد من الإنترنت وجرّب مرة ثانية.' : 'وقف التحليل. جرّب مرة ثانية أو فيديو أقصر.');
@@ -126,7 +104,7 @@
   const row = x => `<button type="button" class="exc" data-ex="${esc(x.id)}">${GEAR.html(x)}<b dir="ltr">${esc(x.name)}</b><small>${esc(x.part)}${x.fit === 'none' ? ' · بدون تحليل' : x.fit === 'close' ? ' · تقريبي' : ''}</small></button>`;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function pick() {
-    show(`<div class="got"><span class="thumb"></span><div><b>اخترت الفيديو</b><small id="pn">نحلّله الحين…</small><progress id="bar" max="1"></progress></div></div><h1>شنو التمرين؟</h1>
+    show(`<div class="got"><span class="thumb"></span><div><b id="pn">جاري التحميل</b><span class="run"><progress id="bar" max="100"></progress></span></div><strong id="pc" dir="ltr">1%</strong></div><h1>اختر تمرينك</h1>
       <input type="search" id="find" placeholder="ابحث بالعربي أو الإنجليزي" aria-label="ابحث عن التمرين" autocomplete="off"><div id="list"></div><button type="button" class="link" id="other">غيّر الفيديو</button>`);
     const list = $('#list'), home = () => { list.innerHTML = `<div class="grid">${AREAS.map(a => `<button type="button" data-area="${a}"><img src="photos/${FACE[a]}.webp" alt="" width="320" height="320">${a}<small>${LIB.filter(x => x.area === a).length} تمرين</small></button>`).join('')}</div>`; };
     const rows = (l, title) => { list.innerHTML = (title ? `<div class="arearow"><h2>${title}</h2><button type="button" data-home>كل العضلات</button></div>` : '') + (l.length ? `<div class="exs">${l.map(row).join('')}</div>` : '<p class="note" style="text-align:center;padding:16px 0">ما لقينا هالتمرين. جرّب اسم ثاني أو اختر العضلة.</p>'); };
@@ -141,8 +119,8 @@
   async function choose(x) {
     const c = clip, mine = ++token; if (!c) return film();
     if (x.tool && !c.out && !c.err) {
-      show(`<h1>نحلّل مجموعتك</h1>${MV.has(x.tool) ? fig(x.tool).replace('<svg', '<svg class="big"') : ''}<progress id="bar" max="1"></progress><p class="note" id="pn" style="text-align:center">أول مرة تاخذ وقت أطول</p><button type="button" class="link" id="stop">غيّر التمرين</button>`);
-      $('#stop').onclick = () => { token++; pick(); }; bar(); await c.done; if (mine !== token || clip !== c) return;
+      show(`<section class="card load"><h1>جاري التحميل</h1><strong id="pc" dir="ltr">1%</strong><span class="run"><progress id="bar" max="100"></progress></span><p>انتظر، لا تسكّر الصفحة</p></section><button type="button" class="link" id="stop">غيّر التمرين</button>`);
+      $('#stop').onclick = () => { token++; pick(); }; bar(); await c.done; if (mine !== token || clip !== c) return; bar(); if (!c.err) await new Promise(r => setTimeout(r, 400)); if (mine !== token || clip !== c) return;
     }
     if (x.tool && c.err) return failed(c);
     let f = null, res = null;
@@ -184,22 +162,28 @@
     box.innerHTML = `<h2>نحفظ فيديوك عشان نحسّن التحليل؟</h2><p class="note">اختياري. يشوفه فريق فاكتف بس، وتقدر تحذفه بعدين.</p><div class="two"><button type="button" class="btn" id="give">أوافق</button><button type="button" class="btn soft" id="skip">لا، شكرًا</button></div><p class="err" id="err" role="alert"></p>`;
     $('#skip').onclick = () => { k.answer = 'no'; thanks('شكرًا لك.'); };
     $('#give').onclick = async () => {
-      const b = $('#give'); b.disabled = $('#skip').disabled = true; b.textContent = 'نرسله…';
+      const b = $('#give'); b.disabled = $('#skip').disabled = true; b.textContent = 'جاري الإرسال 0%';
       try {
         const set = await k.saving.catch(() => store(c));
-        const r = await fetch('api/video?set=' + encodeURIComponent(set), { method: 'PUT', headers: { 'content-type': c.file.type.startsWith('video/') ? c.file.type : 'video/mp4', 'x-id': me.id, 'x-key': me.key }, body: c.file });
+        const r = await send(c.file, set, x => { b.textContent = `جاري الإرسال ${x}%`; });
         if (!r.ok && r.status !== 409) throw new Error('video ' + r.status); k.answer = 'yes'; if (cur && cur.clip === k) thanks('وصلنا الفيديو. شكرًا لك.');
       } catch (e) { console.error(e); if (cur !== c) return; b.disabled = $('#skip').disabled = false; b.textContent = 'جرّب مرة ثانية'; $('#err').textContent = 'ما انرسل الفيديو. تأكد من الإنترنت.'; }
     };
   }
+  function send(file, set, show) {
+    return new Promise((res, rej) => {
+      const x = new XMLHttpRequest(); x.open('PUT', 'api/video?set=' + encodeURIComponent(set)); x.setRequestHeader('content-type', file.type.startsWith('video/') ? file.type : 'video/mp4'); x.setRequestHeader('x-id', me.id); x.setRequestHeader('x-key', me.key);
+      x.upload.onprogress = e => { if (e.lengthComputable) show(Math.min(99, Math.floor(100 * e.loaded / e.total))); }; x.onload = () => res({ ok: x.status >= 200 && x.status < 300, status: x.status }); x.onerror = () => rej(new Error('network')); x.send(file);
+    });
+  }
   function thanks(s, quiet) { $('#ask').innerHTML = `<p class="sent">${s}</p>`; if (!quiet) say(s); }
   function askForget() {
-    show(`<h1>نحذف بياناتك؟</h1><p class="lead">ينحذف اسمك ورقمك ونتائجك وفيديوهاتك من عندنا.</p><div class="two"><button type="button" class="btn" id="yesDel">إي، احذفها</button><button type="button" class="btn soft" id="noDel">لا</button></div><p class="err" id="err" role="alert"></p>`);
+    show(`<h1>نحذف بياناتك؟</h1><p class="lead">تنحذف نتائجك وفيديوهاتك من عندنا.</p><div class="two"><button type="button" class="btn" id="yesDel">إي، احذفها</button><button type="button" class="btn soft" id="noDel">لا</button></div><p class="err" id="err" role="alert"></p>`);
     $('#noDel').onclick = () => film(); $('#yesDel').onclick = forget;
   }
   async function forget() {
     const b = $('#yesDel'); b.disabled = true;
-    try { if (signing) await signing.catch(() => { }); if (me.id) await post('delete', { id: me.id, key: me.key }).catch(e => { if (e.status !== 401) throw e; }); me = {}; try { localStorage.removeItem(KEY); } catch { } hello(); say('انحذفت بياناتك.'); }
+    try { if (signing) await signing.catch(() => { }); if (me.id) await post('delete', { id: me.id, key: me.key }).catch(e => { if (e.status !== 401) throw e; }); me = {}; try { localStorage.removeItem(KEY); } catch { } film(); say('انحذفت بياناتك.'); }
     catch (e) { console.error(e); b.disabled = false; $('#err').textContent = 'ما قدرنا نحذفها الحين. تأكد من الإنترنت وجرّب مرة ثانية.'; }
   }
   function player(c) {
@@ -212,10 +196,6 @@
     (document.fonts ? document.fonts.load('700 20px "Readex Pro"') : Promise.resolve()).finally(() => { paint(); v.play().catch(() => { }); });
   }
   $('#file').addEventListener('change', function () { const f = this.files[0]; this.value = ''; if (f) take(f); });
-  const calm = matchMedia('(prefers-reduced-motion: reduce)'); let lastT = 0;
-  const tick = t => { requestAnimationFrame(tick); if (calm.matches || document.hidden || t - lastT < 50) return; lastT = t; document.querySelectorAll('svg[data-move]').forEach(s => { const r = s.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) s.innerHTML = MV.draw(s.dataset.move, MV.phase(s.dataset.move, t / 1000).t); }); };
-  requestAnimationFrame(tick);
   window.FactiveTry = { example(file, id) { take(file); choose(LIB.find(x => x.id === id)); } };
-  if (me.name && me.phone) { // signed up before, on this device
-    signUp().catch(() => { }); film(); } else hello();
+  film();
 })();
