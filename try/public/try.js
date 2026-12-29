@@ -55,20 +55,33 @@
     k.saving = (k.saving || Promise.resolve()).catch(() => { }).then(run); k.saving.catch(e => console.error(e)); return k.saving;
   }
 
+  // Country code, flag, name, and how many digits a mobile number has there (null = not checked).
+  const LANDS = [['965', '🇰🇼', 'الكويت', 8], ['966', '🇸🇦', 'السعودية', 9], ['971', '🇦🇪', 'الإمارات', 9], ['974', '🇶🇦', 'قطر', 8], ['973', '🇧🇭', 'البحرين', 8], ['968', '🇴🇲', 'عُمان', 8], ['964', '🇮🇶', 'العراق', 10], ['962', '🇯🇴', 'الأردن', 9], ['961', '🇱🇧', 'لبنان', null], ['963', '🇸🇾', 'سوريا', 9], ['970', '🇵🇸', 'فلسطين', 9], ['967', '🇾🇪', 'اليمن', 9], ['20', '🇪🇬', 'مصر', 10], ['249', '🇸🇩', 'السودان', 9], ['218', '🇱🇾', 'ليبيا', 9], ['216', '🇹🇳', 'تونس', 8], ['213', '🇩🇿', 'الجزائر', 9], ['212', '🇲🇦', 'المغرب', 9], ['90', '🇹🇷', 'تركيا', 10], ['98', '🇮🇷', 'إيران', 10], ['91', '🇮🇳', 'الهند', 10], ['44', '🇬🇧', 'بريطانيا', 10], ['1', '🇺🇸', 'أمريكا وكندا', 10], ['49', '🇩🇪', 'ألمانيا', null], ['33', '🇫🇷', 'فرنسا', 9], ['34', '🇪🇸', 'إسبانيا', 9], ['61', '🇦🇺', 'أستراليا', 9]];
+  const land = cc => LANDS.find(l => l[0] === cc) || LANDS[0];
+  // What was typed or filled in by the phone -> { cc, phone } with the full number, or null. A number that already carries its code wins over the menu.
+  function number(text, cc) {
+    const t = text.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776).trim(), fits = (l, n) => l[3] ? n.length === l[3] : n.length >= 6 && n.length <= 12;
+    let d = t.replace(/\D/g, ''); const full = /^\+/.test(t) || d.startsWith('00'); if (d.startsWith('00')) d = d.slice(2);
+    if (full) { const l = LANDS.filter(x => d.startsWith(x[0])).sort((a, b) => b[0].length - a[0].length)[0]; if (!l) return d.length >= 8 && d.length <= 15 ? { cc: '', phone: d } : null; cc = l[0]; d = d.slice(cc.length); }
+    const l = land(cc); if (!fits(l, d) && d.startsWith(cc) && fits(l, d.slice(cc.length))) d = d.slice(cc.length);
+    d = d.replace(/^0+/, ''); return fits(l, d) ? { cc, phone: cc + d } : null;
+  }
+
   // ---------- screens ----------
   function hello(other) {
     show(`<h1>صوّر مجموعتك واعرف نتيجتك</h1><p class="lead">تكراراتك، سرعتك، وقربك من الفشل العضلي.</p>
       <form class="card" id="f" novalidate><label>الاسم<input id="name" autocomplete="name" maxlength="80"></label>
-      <label>رقم الواتساب<input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" dir="ltr" style="text-align:right"></label>
+      <label for="phone">رقم الواتساب</label><div class="tel" dir="ltr"><span class="cc"><span id="ccv" aria-hidden="true"></span><select id="cc" aria-label="رمز الدولة">${LANDS.map(l => `<option value="${l[0]}">${l[1]} ${l[2]} \u200e+${l[0]}</option>`).join('')}</select></span><input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="22"></div>
       <button class="btn">ابدأ</button><p class="err" id="err" role="alert"></p></form>
       <p class="note">نحفظ اسمك ورقمك ونتيجتك، وممكن نراسلك. فيديوك يبقى بجهازك إلا إذا وافقت نحفظه.</p>`);
-    if (!other) { $('#name').value = me.name || ''; $('#phone').value = me.phone || ''; }
+    const cc = $('#cc'), flag = () => { const l = land(cc.value); $('#ccv').textContent = l[1] + ' +' + l[0]; }; cc.onchange = () => { flag(); $('#phone').focus(); };
+    if (!other && me.name) { $('#name').value = me.name; if (me.cc) cc.value = me.cc; $('#phone').value = me.cc ? me.phone.slice(me.cc.length) : me.phone ? '+' + me.phone : ''; } flag();
     $('#f').onsubmit = e => {
       e.preventDefault();
-      const name = $('#name').value.trim(), phone = $('#phone').value.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776).replace(/\D/g, '');
+      const name = $('#name').value.trim(), tel = number($('#phone').value, cc.value);
       if (!name) { $('#err').textContent = 'اكتب اسمك.'; return $('#name').focus(); }
-      if (phone.length < 8 || phone.length > 15) { $('#err').textContent = 'رقم الواتساب مو صحيح.'; return $('#phone').focus(); }
-      if (name !== me.name || phone !== me.phone) me = { name, phone }; keep(); signUp().catch(() => { }); film();
+      if (!tel) { $('#err').textContent = 'رقم الواتساب مو صحيح.'; return $('#phone').focus(); }
+      if (name !== me.name || tel.phone !== me.phone) me = { name, phone: tel.phone }; me.cc = tel.cc; keep(); signUp().catch(() => { }); film();
     };
   }
   function film(err) {

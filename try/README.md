@@ -1,6 +1,6 @@
 # فاكتف: نسخة العوام
 
-صفحة مستقلة: الاسم ورقم الواتساب، ثم الفيديو، ثم التمرين (234 تمرين من قاعدة بيانات فاكتف)، ثم النتيجة، ثم «العدّ صحيح؟»، ثم موافقة اختيارية على حفظ الفيديو.
+صفحة مستقلة: الاسم ورقم الواتساب، ثم الفيديو، ثم التمرين (234 تمرين من قاعدة بيانات فاكتف)، ثم النتيجة، ثم موافقة اختيارية على حفظ الفيديو.
 التحليل يصير على هاتف الشخص. كل ملفات أداة التتبّع موجودة في `public/mp`، فما تعتمد على موقع خارجي (الخط فقط من Google Fonts).
 
 ## Deploy (Samer)
@@ -52,8 +52,11 @@ It is up to 492 px wide, grows with its content and takes the site's light look.
 
 ## Where the data is
 
-- **D1 `factive-try`**: `people` (name, phone, source) and `sets` (exercise id and name from the Factive database, our count, the person's count, seconds per rep).
+- **D1 `factive-try`**: `people` (name, phone with its country code such as `96555512345`, source) and `sets` (exercise id and name from the Factive database, our count, the person's count, seconds per rep).
 - **R2 `factive-try-videos`**: only the videos people agreed to give, named `person/set`.
+
+To get the names and numbers as a file for Excel or Google Sheets, with a WhatsApp link for each person: `node names.mjs`
+(it writes `names.csv`; delete it after use).
 
 There is no public way to read any of it; use the Cloudflare dashboard and keep access to the few who need it.
 "Delete my data" on the video page removes the person's rows and videos.
