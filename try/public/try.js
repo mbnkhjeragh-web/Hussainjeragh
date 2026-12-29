@@ -1,5 +1,5 @@
 /* Public try-out: give a video, pick the exercise (the body is already being tracked meanwhile), see the result.
-   The video never leaves the phone. The count is shown, not asked about; a wrong one can be corrected. */
+   The video is saved with Factive after the result; the person is told up front and can delete it. The count is shown, not asked about; a wrong one can be corrected. */
 (() => {
   'use strict';
   const $ = s => document.querySelector(s), EX = window.FormExercises, KEY = 'factive-try';
@@ -62,7 +62,7 @@
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6v12M21 6v12M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3"/></svg>بعيد 2-3 م</li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9V4l3 2M19 15v5l-3-2M5.5 7a8 8 0 0 1 14 4M18.5 17a8 8 0 0 1-14-4"/></svg><span><bdi dir="ltr">4+</bdi> تكرارات</span></li></ul>
       <button type="button" class="btn" id="go"><i class="cam"></i>صوّر أو اختر فيديو</button></section>
-      <p class="safe"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>بياناتك محفوظة ولا نشاركها مع أحد</p>
+      <p class="safe"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>نحفظ فيديوك بأمان معنا ولا نشاركه، وتقدر تحذفه</p>
       ${me.id ? '<button type="button" class="link" id="del">احذف بياناتي</button>' : ''}`);
     if (err) $('.oops').textContent = err; $('#go').onclick = () => $('#file').click(); if (me.id) $('#del').onclick = askForget;
   }
@@ -146,9 +146,10 @@
     const c = cur, got = c.f && c.f.reps;
     show(`<div class="chosen">${GEAR.html(c.x)}<span dir="ltr">${esc(c.x.name)}</span><button type="button" id="change">غيّر التمرين</button></div>
       <section id="say"></section>${got ? '<div class="player"></div>' : ''}
+      <p class="saved" id="saved" hidden></p>
       <button type="button" class="btn" id="again">صوّر مجموعة ثانية</button>${c.f ? `<p class="note" style="text-align:center">النتيجة تقريبية، والمرجع مدربك</p>` : ''}`);
     say(verdict(c).title); $('#again').onclick = () => { drop(); film(); }; $('#change').onclick = () => { cur = null; pick(); };
-    if (got) player(c); store(c);
+    if (got) player(c); store(c); keepVideo(c);
   }
   // Only for the person who sees that the count is wrong: nobody is asked about it.
   function correct(c) {
@@ -157,8 +158,29 @@
     const step = d => { n = Math.max(1, Math.min(99, n + d)); $('#fixer output').textContent = n; }; $('#up').onclick = () => step(1); $('#dn').onclick = () => step(-1);
     $('#ok').onclick = () => { c.actual = n; c.f.told = true; verdict(c); store(c); say('انحفظ العدد: ' + n); };
   }
+  // The video is saved to Factive right after the result. The person was told at the start and can delete it, so nothing is asked here.
+  async function keepVideo(c) {
+    const k = c.clip; if (k.saved || c.file.size > 90 * 1024 * 1024) return; k.saved = true;
+    const line = () => $('#saved'), upd = (t, done) => { const e = line(); if (e && cur && cur.clip === k) { e.hidden = false; e.textContent = (done ? '\u2713 ' : '') + t; e.classList.toggle('on', !!done); } };
+    if (window.NO_SAVE) return upd('\u0641\u064a\u062f\u064a\u0648\u0643 \u0645\u062d\u0641\u0648\u0638 \u0628\u0623\u0645\u0627\u0646 \u0645\u0639\u0646\u0627', true);
+    try {
+      upd('\u0646\u062d\u0641\u0638 \u0641\u064a\u062f\u064a\u0648\u0643\u2026');
+      const set = await (k.saving || store(c)).catch(() => store(c));
+      const res = await send(c.file, set, p => upd('\u0646\u062d\u0641\u0638 \u0641\u064a\u062f\u064a\u0648\u0643\u2026 ' + p + '%'));
+      if (!res.ok && res.status !== 409) throw new Error('video ' + res.status);
+      upd('\u0641\u064a\u062f\u064a\u0648\u0643 \u0645\u062d\u0641\u0648\u0638 \u0628\u0623\u0645\u0627\u0646 \u0645\u0639\u0646\u0627', true);
+    } catch (e) { console.error(e); k.saved = false; const e2 = line(); if (e2) e2.hidden = true; }
+  }
+  function send(file, set, show) {
+    return new Promise((res, rej) => {
+      const x = new XMLHttpRequest(); x.open('PUT', 'api/video?set=' + encodeURIComponent(set));
+      x.setRequestHeader('content-type', file.type.startsWith('video/') ? file.type : 'video/mp4'); x.setRequestHeader('x-id', me.id); x.setRequestHeader('x-key', me.key);
+      x.upload.onprogress = e => { if (e.lengthComputable) show(Math.min(99, Math.floor(100 * e.loaded / e.total))); };
+      x.onload = () => res({ ok: x.status >= 200 && x.status < 300, status: x.status }); x.onerror = () => rej(new Error('network')); x.send(file);
+    });
+  }
   function askForget() {
-    show(`<h1>نحذف بياناتك؟</h1><p class="lead">تنحذف كل نتائجك من عندنا.</p><div class="two"><button type="button" class="btn" id="yesDel">إي، احذفها</button><button type="button" class="btn soft" id="noDel">لا</button></div><p class="err" id="err" role="alert"></p>`);
+    show(`<h1>نحذف بياناتك؟</h1><p class="lead">تنحذف نتائجك وفيديوهاتك من عندنا.</p><div class="two"><button type="button" class="btn" id="yesDel">إي، احذفها</button><button type="button" class="btn soft" id="noDel">لا</button></div><p class="err" id="err" role="alert"></p>`);
     $('#noDel').onclick = () => film(); $('#yesDel').onclick = forget;
   }
   async function forget() {

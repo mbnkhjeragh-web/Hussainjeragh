@@ -62,3 +62,4 @@ body:not(.framed) .shots{--good:#15803d;--bad:#c62828}
 .thumb{position:relative;flex:none;width:64px;height:64px;border-radius:14px;background:var(--deep) center/cover}
 .thumb::after{content:"";position:absolute;top:-8px;inset-inline-start:-8px;width:28px;height:28px;border-radius:50%;box-shadow:0 0 0 3px var(--card);background:#15803d center/15px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11l4 4 8-9'/%3E%3C/svg%3E")}
 .oops{margin:0 0 18px;padding:14px 16px;border-radius:18px;background:#c62828;color:#fff;font-size:17px;font-weight:500;line-height:1.6;text-align:center}
+.saved{margin:0 0 14px;color:var(--mute);font-size:15px;text-align:center}.saved.on{color:var(--good);font-weight:500}
