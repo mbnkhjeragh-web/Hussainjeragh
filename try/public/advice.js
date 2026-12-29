@@ -19,7 +19,7 @@
     var a = { tone: 'good', title: '', next: '', coach: false, why: '' }, zone = Math.abs(reps - f.reps) > 1 && !own ? null : f.zone, hard = zone !== null && zone >= 2, off = f.seat ? f.seat.length : 0;
     if (!f.reps) return { tone: 'none', title: 'ما قدرنا نحسب التكرارات', next: 'صوّر مرة ثانية: جسمك كامل، والهاتف ثابت وبعيد 2 إلى 3 أمتار.', coach: false, why: 'الفيديو غير واضح' };
     // An unsure count is no ground for advice about the weight.
-    if (!f.clear && reps === f.reps && !f.told) return { tone: 'none', title: 'مو متأكدين من العدد', next: 'جزء من الحركة ما كان واضح. تأكد من العدد تحت.', coach: true, why: 'التصوير مو واضح كفاية' };
+    if (!f.clear && reps === f.reps && !f.told) return { tone: 'none', title: 'العدد تقريبي', next: 'جزء من الحركة ما كان واضح. المرة الجاية ثبّت الهاتف، وخلّ جسمك كامل ظاهر.', coach: true, why: 'التصوير مو واضح كفاية' };
     if (off >= 2) { a.tone = 'bad'; a.title = 'ثبّت جلستك على المقعد'; a.next = 'نفس الوزن أو أخف شوي، وخلّ ظهرك وجلستك ثابتين.'; a.why = 'ارتفع عن المقعد في ' + off + ' تكرارات'; a.coach = true; }
     else if (f.fast >= Math.max(2, f.reps / 3)) { a.tone = 'mid'; a.title = 'تمهّل أكثر'; a.next = 'نفس الوزن، وخذ ثانيتين أو أكثر في كل تكرار.'; a.why = 'سريع في ' + f.fast + ' من ' + f.reps; }
     else if (zone === null) { a.tone = 'none'; a.title = 'سرعتك ممتازة'; a.next = per < 4 ? 'صوّر المجموعة كاملة عشان نعرف قربك من الفشل العضلي.' : 'كمّل بنفس الوزن.'; }

@@ -58,10 +58,11 @@ It is up to 492 px wide, grows with its content and takes the site's light look.
 There is no public way to read any of it; use the Cloudflare dashboard and keep access to the few who need it.
 "Delete my data" on the video page removes the person's rows and videos.
 
-Sets we counted wrong and have a video for, which is what improves the counting:
+Sets we counted wrong and have a video for, which is what improves the counting. `actual` is empty unless the person corrected
+the count (nobody is asked), so also look at some of the others:
 
 ```sql
-SELECT name, tool, counted, actual, video FROM sets WHERE video IS NOT NULL AND actual IS NOT counted;
+SELECT name, tool, counted, actual, video FROM sets WHERE video IS NOT NULL AND actual <> counted;
 ```
 
 The analysis does not learn by itself: these clips are used to adjust `public/count.js` and re-test it.

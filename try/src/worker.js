@@ -40,9 +40,15 @@ async function api(req, env, url) {
     const counted = int(b.counted, 0, 200), exercise = String(b.exercise || ''), name = String(b.name || '').slice(0, 100), tool = b.tool ? String(b.tool) : null;
     // counted is empty for the exercises that a video cannot be analysed for yet
     if (!/^[a-z0-9]{1,40}$/.test(exercise) || !name || (tool && !/^[a-z_]{1,40}$/.test(tool))) return bad('set');
-    const times = Array.isArray(b.times) ? b.times.slice(0, 200).map(Number).filter(Number.isFinite) : [], set = crypto.randomUUID();
+    const times = Array.isArray(b.times) ? b.times.slice(0, 200).map(Number).filter(Number.isFinite) : [], values = [exercise, name, tool, counted, int(b.actual, 0, 200), JSON.stringify(times), int(b.zone, 0, 3)];
+    // the same video again: the person corrected the exercise or the count
+    if (b.set) {
+      const done = await env.DB.prepare('UPDATE sets SET exercise = ?, name = ?, tool = ?, counted = ?, actual = ?, times = ?, zone = ? WHERE id = ? AND person = ?').bind(...values, String(b.set), b.id).run();
+      return done.meta.changes ? json({ set: String(b.set) }) : bad('set', 404);
+    }
+    const set = crypto.randomUUID();
     await env.DB.prepare('INSERT INTO sets (id, person, exercise, name, tool, counted, actual, times, zone) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(set, b.id, exercise, name, tool, counted, int(b.actual, 0, 200), JSON.stringify(times), int(b.zone, 0, 3)).run();
+      .bind(set, b.id, ...values).run();
     return json({ set });
   }
 
