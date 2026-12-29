@@ -112,7 +112,7 @@
       var t = (i + 0.5) * dt, lm = null; while (j + 1 < s.length && s[j + 1].t <= t) j++;
       var a = s[j], b = s[j + 1] || null; if (a && a.t > t) { b = a; a = null; }
       if (a && b && a.lm && b.lm && b.t - a.t <= 0.2) {
-        var u = (t - a.t) / (b.t - a.t); lm = a.lm.map(function (p, k) { var q = b.lm[k]; return { x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u, v: Math.min(p.v, q.v) }; });
+        var u = (t - a.t) / (b.t - a.t); lm = a.lm.map(function (p, k) { var q = b.lm[k]; var o = { x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u, v: Math.min(p.v, q.v) }; if (p.w && q.w) o.w = p.w.map(function (z, d) { return z + (q.w[d] - z) * u; }); return o; });
       } else if (a && a.lm && t - a.t <= 1.5 * dt) lm = a.lm; else if (b && b.lm && b.t - t <= 1.5 * dt) lm = b.lm;
       out.push({ t: t, lm: lm });
     }

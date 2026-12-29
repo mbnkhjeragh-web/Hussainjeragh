@@ -43,9 +43,10 @@
 
   /* Did the hips leave the seat? The seated height is where the hips are most of the time during the reps; a rep is flagged when they
      rise above it by a tenth of the trunk's length (about 5 cm) for a quarter of a second. The camera cannot see the contact itself:
-     someone who hovers for the whole set, or lifts by less than that, is not caught. The limits are the author's choice. */
+     someone who hovers for the whole set, or lifts by less than that, is not caught. A rise that never comes back down is the person
+     sitting down or getting up, not a lift during the set. The limits are the author's choice. */
   var SEAT = { chest_press_machine: 1, incline_press_machine: 1, bench_press: 1, incline_bench: 1, lat_pulldown: 1, seated_row: 1, leg_extension: 1, leg_press: 1, leg_curl: 1,
-    shoulder_press: 2, biceps_curl: 2, triceps_overhead: 2, lateral_raise: 2, front_raise: 2 },   // 2 = done seated or standing: looked at only when seated
+    shoulder_press: 2, triceps_overhead: 2, lateral_raise: 2, front_raise: 2 },   // 2 = done seated or standing: looked at only when seated. Curls are left out: the arm pad hides the hips, and the guess was wrong on real clips
     FEET_MOVE = { leg_extension: 1, leg_press: 1, leg_curl: 1 }, RISE = 0.1, HOLD = 0.25;
   function seat(res, list) {
     var frames = window.FormApp.state.frames, kind = SEAT[res.ex.id], L = res.side === 'left' ? 0 : 1, n = res.n, i;
@@ -64,9 +65,9 @@
     for (i = 0; i <= n; i++) {
       var rise = i < n && i >= from && i <= to ? h0 - hip[i] : NaN;
       if (!FEET_MOVE[res.ex.id] && isFinite(foot[i]) && isFinite(f0)) rise -= Math.max(0, f0 - foot[i]);   // the whole picture moved: the phone, not the person
-      up.push(false); if (rise >= RISE * T) run++; else { if (run >= need) for (var j = i - run; j < i; j++) up[j] = true; run = 0; }
+      up.push(false); if (rise >= RISE * T) run++; else { if (run >= need && i - run > from && i <= to) for (var j = i - run; j < i; j++) up[j] = true; run = 0; }
     }
-    return { known: true, up: up, reps: list.filter(function (r) { return up.slice(r.a, r.b + 1).filter(Boolean).length >= need; }).map(function (r) { return r.n; }) };
+    return { known: true, up: up, reps: list.filter(function (r) { return !r.half && up.slice(r.a, r.b + 1).filter(Boolean).length >= need; }).map(function (r) { return r.n; }) };
   }
   function seatNote(x, count) {
     if (!x.known) return ['#9aa1ad', 'ما قدرنا نشوف جلستك على المقعد'];
@@ -78,6 +79,8 @@
   function model(res) {
     var e = effort(res), S = res.series.t, reps = res.reps.filter(function (r) { return r.include; }), ck = clock(res, reps);
     var list = reps.map(function (r, k) { return { n: k + 1, a: ck[k].a, b: ck[k].b, half: !!r.half, time: one(S[ck[k].b] - S[ck[k].a]) }; });
+    // Holding the weight still before the first rep, or after the last one, is not part of its time.
+    if (list.length > 3) { var typ = median(list.map(function (r) { return r.time; })); [list[0], list[list.length - 1]].forEach(function (r) { if (r.time > 2.5 * typ) r.half = true; }); }
     var whole = list.filter(function (r) { return !r.half; }), usual = median(whole.slice(0, Math.max(1, Math.ceil(whole.length / 2))).map(function (r) { return r.time; })), fast = 0;
     list.forEach(function (r) { r.fast = !r.half && r.time < LEAST; if (r.fast) fast++; r.color = r.half ? '#d3d6dc' : r.fast ? C.mid : C.good; });
     // Two short lines under the main sentence: the speed, and whether the body stayed still (only where the exercise asks for it).

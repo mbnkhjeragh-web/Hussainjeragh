@@ -6,7 +6,7 @@
    Settings and weights were fitted on one half of the labelled sets (Countix, MM-Fit) and checked on the other half. */
 (function (root) {
   'use strict';
-  var O = { hs: [0.25, 0.35, 0.45, 0.55], hw: [1, 1, 1, 0.3], pp: 4, cv: 4, am: 0.5, st: 1, co: 2, nb: 0.2, part: 0.35, minPer: 0.45, again: 0.7, deg: 45, len: 0.35, alt: 0, rise: 0.3, rise0: 0, fall: 0, gapf: 2.2, ampf: 0.55, ampo: 1.6, lev: 0.3, rest: 0.6, move: 0, beat: 1.8, edge: 0.4, levE: 0.55, ampE: 0.35, restE: 0.6, soft: 1.25 };
+  var O = { hs: [0.25, 0.35, 0.45, 0.55], hw: [1, 1, 1, 0.3], pp: 4, cv: 4, am: 0.5, st: 1, co: 2, nb: 0.2, part: 0.35, minPer: 0.45, again: 0.7, deg: 45, len: 0.35, alt: 0, rise: 0.3, rise0: 0, fall: 0, gapf: 2.2, ampf: 0.55, ampo: 1.6, lev: 0.3, rest: 0.6, move: 0, beat: 1.8, edge: 0.4, levE: 0.55, ampE: 0.35, restE: 0.6, soft: 1.25, quick: 0, post: 0.4, postk: 3, vis: 0.5, long: 7, seen: 0.35, arms: 1, gape: 2.6 };
   // How often each kind of reading gave the exact count on the labelled sets used for fitting (S = one side, M = mean of both sides,
   // X = the more bent side). The last four rows are for exercises without labelled sets of their own.
   var BASE = 0.35, PRIOR = {
@@ -86,7 +86,8 @@
       if (Math.min(q[11].v, q[12].v, q[23].v, q[24].v) >= 0.3) tr.push(Math.hypot((q[23].x + q[24].x - q[11].x - q[12].x) / 2, (q[23].y + q[24].y - q[11].y - q[12].y) / 2));
       if (Math.min(q[11].v, q[12].v) >= 0.3) sw.push(Math.hypot(q[11].x - q[12].x, q[11].y - q[12].y));
     }
-    S._at = { x: new Float64Array(n).fill(NaN), y: new Float64Array(n).fill(NaN) };
+    S._at = { x: new Float64Array(n).fill(NaN), y: new Float64Array(n).fill(NaN), X: new Float64Array(n).fill(NaN), Y: new Float64Array(n).fill(NaN) };
+    var J = limbs(want), hits = [0, 0], got = 0;
     var U = Math.max(pct(tr, 0.8) || 0, 1.2 * pct(sw, 0.8) || 0) || 1;   // the body's size on the screen
     var limb = want.ea2 || want.wy || want.sw2 ? [[13, 15], [14, 16]] : want.ka2 ? [[25, 27], [26, 28]] : null, miss = limb && limb.map(function (q) { return misplaced(frames, q[0], q[1], dt); });
     for (i = 0; i < n; i++) {
@@ -104,6 +105,8 @@
         if (want.ha2 && V(sh, hp, kn) >= 0.3) { put('ha2' + c, angle(P(sh), P(hp), P(kn))); put('ha3' + c, angle(W(sh), W(hp), W(kn))); }
         if (want.sk2 && V(sh, kn) >= 0.3) { put('sk2' + c, dist(P(sh), P(kn)) / U); put('sk3' + c, dist(W(sh), W(kn)) * 2); }
       }
+      got++; for (s = 0; s < 2; s++) if (V.apply(null, J.map(function (j) { return j + s; })) >= 0.5) hits[s]++;
+      if (V(11, 12) >= 0.3) { S._at.X[i] = (m[11].x + m[12].x) / 2 / U; S._at.Y[i] = (m[11].y + m[12].y) / 2 / U; }
       if (V(23, 24) >= 0.3) { S._at.x[i] = (m[23].x + m[24].x) / 2 / U; S._at.y[i] = (m[23].y + m[24].y) / 2 / U; }
       var top = V(11, 12) >= 0.4, sy = (m[11].y + m[12].y) / 2, hy = (m[23].y + m[24].y) / 2;
       if (want.shY && top) put('shY', sy / U);
@@ -113,8 +116,11 @@
       if (want.shHip && top) put('shHip', (hy - sy) / U);
       if (want.noseKnee && m[0].v >= 0.3 && Math.max(m[25].v, m[26].v) >= 0.3) put('noseKnee', dist(P(0), [(m[25].x + m[26].x) / 2, (m[25].y + m[26].y) / 2]) / U);
     }
+    S._v = { L: got ? hits[0] / got : 0, R: got ? hits[1] / got : 0 };
     return S;
   }
+  // The joints that move in the exercise, left side.
+  function limbs(want) { return want.ea2 || want.wy ? [13, 15] : want.ka2 ? [25, 27] : [11, 25]; }
   function fill(a, gap) {
     var n = a.length, i = 0, j; while (i < n) {
       if (fin(a[i])) { i++; continue; } var s = i; while (i < n && !fin(a[i])) i++;
@@ -137,7 +143,7 @@
     if (d === 1) e.push({ i: hi, t: 1 }); if (d === -1) e.push({ i: lo, t: -1 }); return e;
   }
   // Far ends of the reps in one reading, at one threshold.
-  function peaks(s, r, h, dt, o, gate, rise, at, id) {
+  function peaks(s, r, h, dt, o, gate, rise, at, id, still) {
     var e = turns(s, h * r), P = [], i, j;
     if (o.again > 0 && e.length > 4) {   // one big movement before or after the set must not hide the reps
       var d = []; for (i = 1; i < e.length; i++) d.push(Math.abs(s[e[i].i] - s[e[i - 1].i])); var m = pct(d, 0.5); if (m < o.again * r) e = turns(s, h * m);
@@ -167,7 +173,7 @@
       // (The last reps before failure are often shorter: at the usual beat they stay.)
       for (u = 0; u < 2 && !go; u++) {
         var In = P.slice(u ? 0 : 1, u ? z - 1 : z), am = ma / 2, p = P[u ? z - 1 : 0], tb = pct(In.map(function (q) { return s[q.b]; }), 0.5), ta = pct(In.map(function (q) { return s[u ? q.a : q.c]; }), 0.5), gp = g[u ? z - 2 : 0], beat = u && gp < o.soft * Math.max(mg, g[z - 3]), cut = u ? p.R < 0.5 * p.L && p.c >= s.length - 3 : p.L < 0.5 * p.R && p.a <= 2, x = cut ? 1 : (p.L + p.R) / ma;   // cut off by the video itself
-        if ((o.gapf && gp > o.gapf * mg) || x < (beat ? o.ampE : o.ampf) || (o.ampo && x > o.ampo) || Math.abs(s[p.b] - tb) > (beat ? o.levE : o.lev) * am || Math.abs(s[u ? p.a : p.c] - ta) > (u ? o.restE : o.rest) * am || (o.move && away(at, p.b, In) > o.move)) { P.splice(u ? z - 1 : 0, 1); go = true; }
+        if ((o.gapf && gp > (u && p.c - p.a > 0.75 * gp ? o.gape : o.gapf) * mg) || x < (beat ? o.ampE : o.ampf) || (o.ampo && x > o.ampo) || Math.abs(s[p.b] - tb) > (beat ? o.levE : o.lev) * am || Math.abs(s[u ? p.a : p.c] - ta) > (u ? o.restE : o.rest) * am || (o.move && away(at, p.b, In) > o.move) || (o.quick && !cut && !(u ? p.c >= s.length - 3 : p.a <= 2) && p.c - p.a < o.quick * pct(In.map(function (q) { return q.c - q.a; }), 0.5)) || (o.post && still && left(at, p, In, In[u ? In.length - 1 : 0], o))) { P.splice(u ? z - 1 : 0, 1); go = true; }
       }
     }
     return P;
@@ -176,6 +182,16 @@
   function away(at, i, In) {
     if (!at || !fin(at.x[i])) return 0;
     var x = pct(In.map(function (q) { return at.x[q.b]; }), 0.5), y = pct(In.map(function (q) { return at.y[q.b]; }), 0.5); return Math.hypot(at.x[i] - x, at.y[i] - y) || 0;
+  }
+  // Has the person got up, sat back or not sat down yet? The trunk is then clearly somewhere else than at the same moment of the other reps.
+  function left(at, p, In, by, o) {
+    if (!at) return false;
+    return [['X', 'Y'], ['x', 'y']].some(function (k) {
+      var v = In.map(function (q) { return [at[k[0]][q.b], at[k[1]][q.b]]; }).filter(function (q) { return fin(q[0]) && fin(q[1]); }); if (v.length < 3 || !fin(at[k[0]][p.b])) return false;
+      var x = pct(v.map(function (q) { return q[0]; }), 0.5), y = pct(v.map(function (q) { return q[1]; }), 0.5), d = pct(v.map(function (q) { return Math.hypot(q[0] - x, q[1] - y); }), 0.5);
+      var lim = Math.max(o.post, o.postk * d);   // (When the rep beside it is there too, it was the camera that moved.)
+      return Math.hypot(at[k[0]][p.b] - x, at[k[1]][p.b] - y) > lim && !(Math.hypot(at[k[0]][p.b] - at[k[0]][by.b], at[k[1]][p.b] - at[k[1]][by.b]) < lim);
+    });
   }
   function kind(k) { return k.replace(/[LR]$/, 'S'); }
   function votes(S, keys, sign, ex, dt, o) {
@@ -187,16 +203,17 @@
       var s = (S._c = S._c || {})[k] || (S._c[k] = clean(a, dt)), sg = sign[k.replace(/[LRMX]$/, '')], t = s; if (sg < 0) { t = new Float64Array(n); for (i = 0; i < n; i++) t[i] = -s[i]; }
       var r = pct(t, 0.97) - pct(t, 0.03); if (!(r > 0)) return;
       o.hs.forEach(function (h, hi) {
-        var P = peaks(t, r, h, dt, o, S._g, start, S._at, ex.id), d = [], i; for (i = 1; i < P.length; i++) d.push((P[i].b - P[i - 1].b) * dt);
+        var P = peaks(t, r, h, dt, o, S._g, start, S._at, ex.id, o.arms ? (ex.primary === 'elbow' || ex.primary === 'shoulder') && ex.id !== 'pushup' && ex.id !== 'dip' : true), d = [], i; for (i = 1; i < P.length; i++) d.push((P[i].b - P[i - 1].b) * dt);
         var m = pct(d, 0.5), cv = d.length > 1 ? Math.min(1, 1.5 * pct(d.map(function (x) { return Math.abs(x - m); }), 0.5) / m) : 0.3, am = P.map(function (p) { return Math.max(p.L, p.R); });
-        out.push({ k: k, h: hi, s: t, r: r, cov: cov, ang: /^(ea|sa|ka|ha)/.test(k), P: P, cv: cv, am: am.length ? 1 - pct(am, 0.2) / Math.max.apply(null, am) : 0 });
+        out.push({ k: k, h: hi, s: t, r: r, cov: cov, vis: see(S, k), beat: P.length ? pct(P.map(function (p) { return (p.c - p.a) * dt; }), 0.5) : 0, ang: /^(ea|sa|ka|ha)/.test(k), P: P, cv: cv, am: am.length ? 1 - pct(am, 0.2) / Math.max.apply(null, am) : 0 });
       });
     });
     return out;
   }
+  function see(S, k) { var v = S._v, c = k.slice(-1); return !v || !SIDED[k.slice(0, -1)] ? 1 : c === 'L' || c === 'R' ? v[c] : Math.min(v.L, v.R); }
   function weight(v, ex, o) {
     var p = (PRIOR[ex.id] || PRIOR[ex.primary] || {})[kind(v.k)]; if (p === undefined) p = BASE;
-    return Math.pow(p, o.pp) * Math.exp(-o.cv * v.cv - o.am * v.am) * Math.pow(Math.min(1, v.r / (v.ang ? o.deg : o.len)), o.st) * Math.pow(v.cov, o.co) * o.hw[v.h];
+    return Math.pow(p, o.pp) * Math.exp(-o.cv * v.cv - o.am * v.am) * Math.pow(Math.min(1, v.r / (v.ang ? o.deg : o.len)), o.st) * Math.pow(v.cov, o.co) * o.hw[v.h] * Math.pow(Math.max(0.1, v.vis), o.vis) * (o.long && v.beat > o.long ? Math.exp(-(v.beat - o.long) / 2) : 1);
   }
   function decide(V, ex, o) {
     var t = {}, sum = 0, best = 0, bw = -1, k; V.forEach(function (v) { v.w = weight(v, ex, o); t[v.P.length] = (t[v.P.length] || 0) + v.w; sum += v.w; }); if (!sum) return null;
@@ -226,6 +243,7 @@
     var sign = plan(ex), S = readings(frames, sign, dt), n = frames.length, all = Object.keys(sign), sided = all.filter(function (b) { return SIDED[b]; }), mid = all.filter(function (b) { return !SIDED[b]; });
     S._g = OVER[ex.id] ? over(frames) : null;
     var arms = ex.primary === 'elbow' || ex.primary === 'shoulder', how = arms ? sides(S, sided, dt) : 'both', list = [], i;
+    if (how === 'turns' && o.seen && Math.min(S._v.L, S._v.R) < o.seen) how = 'both';   // an arm that is hidden cannot be seen taking turns
     if (how === 'turns') {
       var l = decide(votes(S, sided.map(function (b) { return b + 'L'; }), sign, ex, dt, o), ex, o), r = decide(votes(S, sided.map(function (b) { return b + 'R'; }), sign, ex, dt, o), ex, o);
       if (l && r) {
