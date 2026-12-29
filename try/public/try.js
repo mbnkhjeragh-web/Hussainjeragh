@@ -167,23 +167,26 @@
   }
   // The video is saved to Factive right after the result. The person was told at the start and can delete it, so nothing is asked here.
   async function keepVideo(c) {
-    const k = c.clip; if (k.saved || c.file.size > 90 * 1024 * 1024) return; k.saved = true;
+    const k = c.clip; if (k.saved || c.file.size > 160 * 1024 * 1024) return; k.saved = true;
     const line = () => $('#saved'), upd = (t, done) => { const e = line(); if (e && cur && cur.clip === k) { e.hidden = false; e.textContent = (done ? '\u2713 ' : '') + t; e.classList.toggle('on', !!done); } };
     if (window.NO_SAVE) return upd('فيديوك محفوظ بأمان معنا', true);
     try {
       upd('جارٍ حفظ الفيديو…');
       const set = await (k.saving || store(c)).catch(() => store(c));
-      const res = await send(c.file, set, p => upd('جارٍ حفظ الفيديو… ' + p + '%'));
-      if (!res.ok && res.status !== 409) throw new Error('video ' + res.status);
+      const CH = 3 * 1024 * 1024, file = c.file, n = Math.max(1, Math.ceil(file.size / CH));
+      for (let i = 0; i < n; i++) {
+        const part = file.slice(i * CH, Math.min(file.size, (i + 1) * CH));
+        const res = await putChunk(set, i, n, part);
+        if (!res.ok) throw new Error('chunk ' + res.status);
+        upd('جارٍ حفظ الفيديو… ' + Math.floor(100 * (i + 1) / n) + '%');
+      }
       upd('فيديوك محفوظ بأمان معنا', true);
     } catch (e) { console.error(e); k.saved = false; const e2 = line(); if (e2) e2.hidden = true; }
   }
-  function send(file, set, show) {
+  function putChunk(set, i, n, blob) {
     return new Promise((res, rej) => {
-      const x = new XMLHttpRequest(); x.open('PUT', 'api/video?set=' + encodeURIComponent(set));
-      x.setRequestHeader('content-type', file.type.startsWith('video/') ? file.type : 'video/mp4'); x.setRequestHeader('x-id', me.id); x.setRequestHeader('x-key', me.key);
-      x.upload.onprogress = e => { if (e.lengthComputable) show(Math.min(99, Math.floor(100 * e.loaded / e.total))); };
-      x.onload = () => res({ ok: x.status >= 200 && x.status < 300, status: x.status }); x.onerror = () => rej(new Error('network')); x.send(file);
+      const x = new XMLHttpRequest(); x.open('PUT', 'api/chunk?set=' + encodeURIComponent(set) + '&i=' + i + '&n=' + n + '&id=' + encodeURIComponent(me.id) + '&key=' + encodeURIComponent(me.key));
+      x.onload = () => res({ ok: x.status >= 200 && x.status < 300, status: x.status }); x.onerror = () => rej(new Error('network')); x.send(blob);
     });
   }
   function askForget() {

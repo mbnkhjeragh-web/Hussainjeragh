@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>فاكتف — لوحة الفيديوهات</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<style>
+  body{font-family:system-ui,"Segoe UI",Arial,sans-serif;margin:0;background:#faf9fb;color:#1a1436}
+  header{padding:16px;background:#fff;border-bottom:1px solid #e7e5ea;display:flex;gap:10px;flex-wrap:wrap;align-items:center;position:sticky;top:0}
+  input{padding:10px 12px;border:1px solid #d9d7de;border-radius:10px;font-size:15px;min-width:220px}
+  button{padding:10px 16px;border:0;border-radius:10px;background:#e01f2b;color:#fff;font-weight:600;cursor:pointer}
+  button.ghost{background:#efeef1;color:#1a1436}
+  .wrap{padding:16px;max-width:1000px;margin:0 auto}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+  th,td{padding:10px 12px;text-align:right;border-bottom:1px solid #eee;font-size:14px}
+  th{background:#f4f3f6}
+  .muted{color:#6b6778}
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;background:#eee;font-size:12px}
+  #msg{padding:12px 16px;color:#6b6778}
+  a.dl{color:#e01f2b;font-weight:600;text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <strong>فاكتف — الفيديوهات والنتائج</strong>
+  <input id="pw" type="password" placeholder="رمز الدخول" autocomplete="off">
+  <button id="load">تحميل</button>
+  <span id="count" class="muted"></span>
+</header>
+<div id="msg">أدخل رمز الدخول واضغط «تحميل».</div>
+<div class="wrap"><table id="tbl" hidden><thead><tr>
+  <th>التاريخ</th><th>التمرين</th><th>العدد (نحن/هو)</th><th>زمن كل تكرار</th><th>المصدر</th><th>الفيديو</th>
+</tr></thead><tbody></tbody></table></div>
+<script>
+const $ = s => document.querySelector(s);
+const get = (p) => fetch('api/' + p, { headers: { authorization: 'Bearer ' + encodeURIComponent($('#pw').value) } });
+if (location.hash.length > 1) $('#pw').value = decodeURIComponent(location.hash.slice(1));
+
+$('#load').onclick = async () => {
+  $('#msg').textContent = 'جارٍ التحميل…'; $('#tbl').hidden = true;
+  let data;
+  try { const r = await get('admin'); if (!r.ok) throw new Error(r.status === 401 ? 'رمز خاطئ' : 'خطأ ' + r.status); data = await r.json(); }
+  catch (e) { $('#msg').textContent = 'تعذّر التحميل: ' + e.message; return; }
+  const rows = data.rows || [];
+  $('#count').textContent = rows.length + ' نتيجة · ' + rows.filter(r => r.video).length + ' فيديو';
+  const tb = $('#tbl tbody'); tb.innerHTML = '';
+  for (const r of rows) {
+    const [person, set] = String(r.key).split('/');
+    const avg = (r.times && r.times.length) ? (r.times.reduce((a, b) => a + b, 0) / r.times.length).toFixed(1) + ' ث' : '—';
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td class="muted">' + fmt(r.created) + '</td>'
+      + '<td dir="ltr">' + esc(r.name || r.exercise) + (r.tool ? '' : ' <span class="pill">بدون تحليل</span>') + '</td>'
+      + '<td>' + (r.counted == null ? '—' : r.counted) + (r.actual != null ? ' / ' + r.actual : '') + '</td>'
+      + '<td>' + avg + '</td>'
+      + '<td class="muted">' + esc(r.source || '—') + '</td>'
+      + '<td></td>';
+    const cell = tr.lastElementChild;
+    if (r.video && r.chunks) {
+      const a = document.createElement('a'); a.className = 'dl'; a.href = '#'; a.textContent = 'تنزيل الفيديو';
+      a.onclick = (e) => { e.preventDefault(); download(person, set, r.chunks, (r.name || r.exercise), a); };
+      cell.appendChild(a);
+    } else cell.innerHTML = '<span class="muted">—</span>';
+    tb.appendChild(tr);
+  }
+  $('#msg').textContent = rows.length ? '' : 'لا توجد نتائج بعد.';
+  $('#tbl').hidden = !rows.length;
+};
+
+async function download(person, set, chunks, name, a) {
+  const old = a.textContent; a.textContent = 'جارٍ التنزيل… 0%';
+  try {
+    const parts = [];
+    for (let i = 0; i < chunks; i++) {
+      const r = await get('admin/chunk?person=' + encodeURIComponent(person) + '&set=' + encodeURIComponent(set) + '&i=' + i);
+      if (!r.ok) throw new Error('chunk ' + i + ' ' + r.status);
+      parts.push(await r.arrayBuffer());
+      a.textContent = 'جارٍ التنزيل… ' + Math.floor(100 * (i + 1) / chunks) + '%';
+    }
+    const url = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
+    const d = document.createElement('a'); d.href = url; d.download = (String(name).replace(/[^\w\u0600-\u06FF-]+/g, '_') || 'video') + '-' + set.slice(0, 6) + '.mp4';
+    document.body.appendChild(d); d.click(); d.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+    a.textContent = old;
+  } catch (e) { a.textContent = 'فشل'; console.error(e); }
+}
+
+const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = s => { try { return new Date(s).toLocaleString('ar'); } catch { return s || ''; } };
+if ($('#pw').value) $('#load').click();
+</script>
+</body>
+</html>

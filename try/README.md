@@ -3,23 +3,19 @@
 صفحة مستقلة، بدون تسجيل: الفيديو، ثم التمرين (234 تمرين من قاعدة بيانات فاكتف)، ثم النتيجة. الفيديو ينحفظ تلقائيًا مع فريق فاكتف، ويقدر الشخص يحذفه.
 التحليل يصير على هاتف الشخص. كل ملفات أداة التتبّع موجودة في `public/mp`، فما تعتمد على موقع خارجي (الخط فقط من Google Fonts).
 
-## Deploy (Samer)
+## Deploy
 
-It is a separate Cloudflare Worker, `factive-try`; it does not touch the existing `form-check` one. Needs Node 22+.
+One Cloudflare Worker, `factive-form-check`, with the same pages and the same `/api` addresses as the Netlify version in `web/`.
+Needs Node 22+.
 
 ```sh
 cd try
 npx wrangler login
-npx wrangler d1 create factive-try                 # copy the database_id it prints into wrangler.toml
-npx wrangler d1 execute factive-try --remote --file schema.sql
-npx wrangler r2 bucket create factive-try-videos   # R2 must be enabled on the account first
+npx wrangler d1 create factive-form-check                 # copy the database_id it prints into wrangler.toml
+npx wrangler d1 execute factive-form-check --remote --file schema.sql
+npx wrangler r2 bucket create factive-form-check-videos   # R2 must be enabled on the account first
 npx wrangler deploy
-```
-
-Only if you already ran an earlier `schema.sql`, which had names and phone numbers, run this once before you deploy:
-
-```sh
-npx wrangler d1 execute factive-try --remote --command "ALTER TABLE people DROP COLUMN name; ALTER TABLE people DROP COLUMN phone;"
+npx wrangler secret put ADMIN_TOKEN                       # password of /admin.html, 16 characters or more; never write it in a file here
 ```
 
 Webinar link: add `?from=webinar`; it is saved in `people.source`.
@@ -37,7 +33,7 @@ export function TrainingCheck() {
   const box = useRef(null);
   useEffect(() => {
     const s = document.createElement("script");
-    s.src = "https://factive-try.YOUR-SUBDOMAIN.workers.dev/embed.js";
+    s.src = "https://factive-form-check.YOUR-SUBDOMAIN.workers.dev/embed.js";
     s.async = true;
     box.current.appendChild(s);
     const el = box.current;
@@ -50,7 +46,7 @@ export function TrainingCheck() {
 On a plain HTML page the same thing is one line where the tool should appear:
 
 ```html
-<script src="https://factive-try.YOUR-SUBDOMAIN.workers.dev/embed.js"></script>
+<script src="https://factive-form-check.YOUR-SUBDOMAIN.workers.dev/embed.js"></script>
 ```
 
 It is up to 492 px wide, grows with its content and takes the site's light look. The page's `utm_source`
@@ -58,17 +54,17 @@ It is up to 492 px wide, grows with its content and takes the site's light look.
 
 ## Where the data is
 
-- **D1 `factive-try`**: `people` (one row for each phone or computer that got a result: a random number and the source; no names or phone numbers) and `sets` (exercise id and name from the Factive database, our count, the person's count, seconds per rep).
-- **R2 `factive-try-videos`**: the video of every analysed set, named `person/set`. The person is told up front and can delete it.
+- **D1 `factive-form-check`**: `people` (one row for each phone or computer that got a result: a random number and the source; no names or phone numbers) and `sets` (exercise id and name from the Factive database, our count, the person's count, seconds per rep, number of video pieces).
+- **R2 `factive-form-check-videos`**: the video of every analysed set in pieces of 3 MB, named `person/set/0000`, `0001`, ... The person is told up front and can delete it. `chunks` in `sets` is above 0 only when all the pieces arrived.
 
-There is no public way to read any of it; use the Cloudflare dashboard and keep access to the few who need it.
-"Delete my data" on the video page removes the person's rows and videos.
+`/admin.html` lists the results and downloads the videos; it asks for `ADMIN_TOKEN`. Give that password only to the few who need it.
+"Delete my data" on the video page removes the person's rows and videos. Nothing is deleted by itself after a time.
 
 Sets we counted wrong and have a video for, which is what improves the counting. `actual` is empty unless the person corrected
 the count (nobody is asked), so also look at some of the others:
 
 ```sql
-SELECT name, tool, counted, actual, video FROM sets WHERE video IS NOT NULL AND actual <> counted;
+SELECT id, name, tool, counted, actual FROM sets WHERE chunks > 0 AND actual <> counted;
 ```
 
 The analysis does not learn by itself: these clips are used to adjust `public/count.js` and re-test it.
@@ -76,7 +72,7 @@ The analysis does not learn by itself: these clips are used to adjust `public/co
 ## Local run
 
 ```sh
-npx wrangler d1 execute factive-try --local --file schema.sql
+npx wrangler d1 execute factive-form-check --local --file schema.sql
 npx wrangler dev
 ```
 
