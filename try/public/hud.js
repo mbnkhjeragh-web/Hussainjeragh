@@ -23,6 +23,7 @@
      the usual ones for the speed of the lift. Slowing down on purpose looks the same. */
   var GROW = { upper: [1.12, 1.28, 1.5], lower: [1.1, 1.2, 1.35] };
   function growth(res) {
+    if (res.quality.sides === 'turns') return null;   // arms that take turns: a rep's time holds the other arm's turn and the rest between, so it says nothing of tiredness
     var t = timed(res).filter(function (r) { return !r.half; }).map(function (r) { return r.time; }), m = t.length; if (m < 4) return null;
     var f = t.slice(0, Math.ceil(m / 2)).sort(function (a, b) { return a - b; }), from = (f[(f.length - 1) >> 1] + f[f.length >> 1]) / 2, to = m < 6 ? Math.min(t[m - 1], t[m - 2]) : Math.min(median(t.slice(-3)), (t[m - 1] + t[m - 2]) / 2);   // tiredness lasts to the end: slow reps followed by a quick last one were a pause
     return from > 0 && to > 0.7 * from ? { from: from, to: to, x: to / from } : null;
