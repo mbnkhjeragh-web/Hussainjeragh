@@ -105,10 +105,26 @@ async function api(req, env, url) {
   return bad('not found', 404);
 }
 
+// Only when the site was put online with publish.mjs: the pages are inside the Worker then (PAGES), the large tracker files in R2 (FILES).
+async function file(req, env, url) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405 });
+  let path; try { path = decodeURIComponent(url.pathname); } catch { path = ''; }
+  if (path.endsWith('/')) path += 'index.html'; else if (!path.includes('.')) path += '.html';
+  const page = Object.hasOwn(globalThis.PAGES, path) ? globalThis.PAGES[path] : null;
+  if (!page) return new Response('Not found', { status: 404 });
+  const headers = { 'content-type': page.type, etag: `"${page.hash}"`, 'cache-control': /^\/(mp|photos)\//.test(path) ? 'public, max-age=604800' : 'public, max-age=0, must-revalidate', 'x-content-type-options': 'nosniff' };
+  if ((req.headers.get('if-none-match') || '').includes(page.hash)) return new Response(null, { status: 304, headers });
+  if (req.method === 'HEAD') return new Response(null, { headers });
+  if (page.text !== undefined) return new Response(page.text, { headers });
+  if (page.base64) return new Response(Uint8Array.from(atob(page.base64), c => c.charCodeAt(0)), { headers });
+  const big = await env.FILES.get(page.hash);
+  return big ? new Response(big.body, { headers }) : new Response('Not found', { status: 404 });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(req) : file(req, env, url);
     try { return await api(req, env, url); } catch (e) { console.error(e); return bad('server', 500); }
   }
 };

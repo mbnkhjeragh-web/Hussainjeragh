@@ -18,6 +18,9 @@ npx wrangler deploy
 npx wrangler secret put ADMIN_TOKEN                       # password of /admin.html, 16 characters or more; never write it in a file here
 ```
 
+The database and the address `factive-form-check.factive.workers.dev` exist already; on that account only `npx wrangler deploy` is needed
+after a change. `publish.mjs` does the same from a Claude cloud session, where the page upload of `wrangler deploy` is refused.
+
 Webinar link: add `?from=webinar`; it is saved in `people.source`.
 
 ## Put it inside men.factive.app/factive-waitlist

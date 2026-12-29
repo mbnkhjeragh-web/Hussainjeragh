@@ -2,6 +2,7 @@ name = "factive-form-check"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
+preview_urls = false
 
 [assets]
 directory = "./public"
@@ -11,7 +12,7 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "factive-form-check"
-database_id = "PUT-THE-DATABASE-ID-HERE"
+database_id = "a31c39ca-5b9e-4703-95d9-bd14e0f2676d"
 
 [[r2_buckets]]
 binding = "VIDEOS"
