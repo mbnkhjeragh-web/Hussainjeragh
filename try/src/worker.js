@@ -37,11 +37,12 @@ async function api(req, env, url) {
   if (route === 'POST /api/set') {
     const b = await body(req); if (!b) return bad('body');
     if (!(await person(env, b.id, b.key))) return bad('unknown', 401);
-    const counted = int(b.counted, 0, 200), exercise = String(b.exercise || '');
-    if (counted === null || !/^[a-z_]{1,40}$/.test(exercise)) return bad('set');
+    const counted = int(b.counted, 0, 200), exercise = String(b.exercise || ''), name = String(b.name || '').slice(0, 100), tool = b.tool ? String(b.tool) : null;
+    // counted is empty for the exercises that a video cannot be analysed for yet
+    if (!/^[a-z0-9]{1,40}$/.test(exercise) || !name || (tool && !/^[a-z_]{1,40}$/.test(tool))) return bad('set');
     const times = Array.isArray(b.times) ? b.times.slice(0, 200).map(Number).filter(Number.isFinite) : [], set = crypto.randomUUID();
-    await env.DB.prepare('INSERT INTO sets (id, person, exercise, counted, actual, times, zone) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .bind(set, b.id, exercise, counted, int(b.actual, 0, 200), JSON.stringify(times), int(b.zone, 0, 3)).run();
+    await env.DB.prepare('INSERT INTO sets (id, person, exercise, name, tool, counted, actual, times, zone) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(set, b.id, exercise, name, tool, counted, int(b.actual, 0, 200), JSON.stringify(times), int(b.zone, 0, 3)).run();
     return json({ set });
   }
 

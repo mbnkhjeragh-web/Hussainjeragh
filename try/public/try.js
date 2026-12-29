@@ -1,13 +1,22 @@
-/* Public try-out: sign up, pick an exercise, film a set, see the result, confirm the count, and optionally give the video. */
+/* Public try-out: sign up, give a video, pick the exercise (the body is already being tracked meanwhile), see the result,
+   confirm the count, and optionally let us keep the video. */
 (() => {
   'use strict';
-  const $ = s => document.querySelector(s), EX = window.FormExercises, MV = window.FormMoves, KEY = 'factive-try';
-  // The exercises whose counting has been checked on real people, or that move the same way as one that has.
-  const LIST = [['squat', 'سكوات'], ['pushup', 'ضغط (Push-up)'], ['front_raise', 'رفع أمامي'], ['lateral_raise', 'رفع جانبي'], ['biceps_curl', 'بايسبس'], ['lat_pulldown', 'سحب علوي أو عقلة'], ['lunge', 'لانج'], ['leg_press', 'ليق برس'], ['leg_curl', 'ليق كيرل'], ['hip_thrust', 'هيب ثرست']];
+  const OWN = ['ab_hip', 'pullover', 'fly_down', 'dip', 'press_down', 'upright_row'];   // no drawn figure for these yet
+  const $ = s => document.querySelector(s), EX = window.FormExercises, MV = Object.assign({ has: id => !!EX.byId(id) && !OWN.includes(id) }, window.FormMoves), KEY = 'factive-try';
+  const LIB = window.FactiveLibrary, AREAS = ['صدر', 'ظهر', 'أكتاف', 'بايسبس وسواعد', 'ترايسبس', 'أرجل', 'أرداف', 'بطن'];
+  // The database is in English; people also type the Arabic names.
+  const WORDS = [['سكوات|القرفصاء', 'squat'], ['بنش|بنج', 'bench'], ['ضغط ارضي|بوش ?اب', 'push up'], ['عقله|بول ?اب', 'pull'], ['ديدليفت|رفعه مميته', 'deadlift'], ['لانج|طعن', 'lunge'], ['هيب ?ثرست', 'hip thrust'], ['ليق ?برس|ليج ?برس', 'leg press'], ['ليق ?كيرل|ليج ?كيرل', 'leg curl'], ['اكستنشن|تمديد', 'extension'], ['بايسبس|باي', 'curl'], ['ترايسبس|تراي', 'tricep'], ['رفرفه|رفع جانبي', 'lateral raise'], ['رفع امامي', 'front raise'], ['كتف|اكتاف', 'shoulder'], ['سحب|لات', 'pulldown'], ['تجديف|رو', 'row'], ['بلانك', 'plank'], ['ديبس|متوازي', 'dip'], ['ترابيس|شراق', 'shrug'], ['بطات|سمانه|كاف', 'calf'], ['تفتيح|فلاي', 'fly'], ['كرنش|طحن', 'crunch'], ['دمبل', 'dumbbell'], ['بار', 'bar'], ['كيبل', 'cable'], ['سميث', 'smith'], ['جهاز', 'machine'], ['صدر', 'chest']];
+  const plain = t => t.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[-’']/g, ' ').replace(/\s+/g, ' ').trim();
+  const RANK = { direct: 0, close: 1, none: 2 };
+  function search(q) {
+    let t = plain(q); WORDS.forEach(([a, e]) => { t = t.replace(new RegExp('(^| )(ال)?(' + a + ')(?= |$)', 'g'), ' ' + e); });
+    const w = t.split(' ').filter(Boolean); return LIB.filter(x => { const n = plain(x.name) + ' ' + plain(x.part) + ' ' + plain(x.area); return w.every(k => n.includes(k) || (k === 'dumbbell' && /\bdb\b/.test(n))); }).sort((a, b) => RANK[a.fit] - RANK[b.fit]);
+  }
   let me = {}; try { me = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch { } };
   const source = (new URLSearchParams(location.search).get('from') || '').slice(0, 40);
-  let ex = null, cur = null, token = 0;
+  let clip = null, cur = null, token = 0;
   const top = '<div class="top"><img src="logo.png" alt="Factive" height="26"><span>نسخة تجريبية</span></div>';
   const fig = id => `<svg viewBox="${MV.BOX}" data-move="${id}" aria-hidden="true">${MV.draw(id, .6)}</svg>`;
   function show(html) { $('#view').innerHTML = top + html; toTop(); const h = $('#view h1'); if (h) { h.tabIndex = -1; h.style.outline = '0'; h.focus({ preventScroll: true }); } }
@@ -31,7 +40,7 @@
     return signing;
   }
   async function saveSet(c) {
-    await signUp(); const data = { exercise: c.ex, counted: c.f.reps, actual: c.actual, times: c.f.times, zone: c.f.zone };
+    await signUp(); const data = { exercise: c.x.id, name: c.x.name, tool: c.x.tool, counted: c.f ? c.f.reps : null, actual: c.actual, times: c.f ? c.f.times : [], zone: c.f ? c.f.zone : null };
     try { return (await post('set', { id: me.id, key: me.key, ...data })).set; }
     catch (e) { if (e.status !== 401) throw e; delete me.id; delete me.key; await signUp(); return (await post('set', { id: me.id, key: me.key, ...data })).set; }
   }
@@ -49,59 +58,83 @@
       const name = $('#name').value.trim(), phone = $('#phone').value.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776).replace(/\D/g, '');
       if (!name) { $('#err').textContent = 'اكتب اسمك.'; return $('#name').focus(); }
       if (phone.length < 8 || phone.length > 15) { $('#err').textContent = 'رقم الواتساب مو صحيح.'; return $('#phone').focus(); }
-      me = { name, phone }; keep(); signUp().catch(() => { }); pick();
+      me = { name, phone }; keep(); signUp().catch(() => { }); film();
     };
-  }
-  function pick() {
-    window.Track.warm().catch(() => { });
-    show(`<h1>شنو تمرينك؟</h1><p class="lead">هذي التمارين المتوفرة الحين.</p><div class="grid">${LIST.map(([id, n]) => `<button type="button" data-ex="${id}">${fig(id)}${n}</button>`).join('')}</div>
-      <button type="button" class="link" id="del">احذف بياناتي وفيديوهاتي</button>`);
-    $('#view').querySelectorAll('[data-ex]').forEach(b => { b.onclick = () => { ex = b.dataset.ex; film(); }; }); $('#del').onclick = askForget;
   }
   function film(err) {
-    const front = EX.byId(ex).view === 'front';
-    show(`<h1>${LIST.find(x => x[0] === ex)[1]}</h1>${fig(ex).replace('<svg', '<svg class="big"')}<section class="card"><ul class="steps">
+    window.Track.warm().catch(() => { });
+    show(`<h1>حط فيديو مجموعتك</h1><p class="lead">وبعدها تختار التمرين.</p><section class="card"><ul class="steps">
       <li><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="14" rx="2"/><path d="M12 16v3M7 22l5-3 5 3"/></svg><span>ثبّت الهاتف وأبعده 2 إلى 3 أمتار</span></li>
-      <li><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v7M7 11h10M12 15l-3 6M12 15l3 6"/></svg><span>صوّر ${front ? 'من الأمام' : 'من الجنب'}، وجسمك كامل ظاهر</span></li>
+      <li><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v7M7 11h10M12 15l-3 6M12 15l3 6"/></svg><span>صوّر من الجنب، وجسمك كامل ظاهر. الرفع الجانبي وضغط الكتف والسحب العلوي من الأمام.</span></li>
       <li><svg viewBox="0 0 24 24"><path d="M4 12h16M7 7v10M17 7v10"/></svg><span>4 تكرارات أو أكثر، والفيديو أقل من دقيقة</span></li></ul>
       <button type="button" class="btn" id="go"><i class="cam"></i>صوّر أو اختر فيديو</button><p class="err" id="err" role="alert"></p></section>
-      <button type="button" class="link" id="back">غيّر التمرين</button>`);
-    $('#err').textContent = err || ''; $('#go').onclick = () => $('#file').click(); $('#back').onclick = pick;
+      <button type="button" class="link" id="del">احذف بياناتي وفيديوهاتي</button>`);
+    $('#err').textContent = err || ''; $('#go').onclick = () => $('#file').click(); $('#del').onclick = askForget;
   }
-  async function analyse(file) {
-    const mine = ++token, url = URL.createObjectURL(file), t0 = Date.now(); let seen = 0;
-    show(`<h1>نحلّل مجموعتك</h1>${fig(ex).replace('<svg', '<svg class="big"')}<progress id="bar" max="1"></progress><p class="note" id="pn" style="text-align:center">أول مرة تاخذ وقت أطول. خلّ الصفحة مفتوحة.</p><button type="button" class="btn line" id="stop">إلغاء</button>`);
-    $('#stop').onclick = () => { token++; window.Track.cancel(); URL.revokeObjectURL(url); film(); };
-    try {
-      const out = await window.Track.run(url, x => { if (mine !== token) return; seen = x; $('#bar').value = x; const left = (Date.now() - t0) / 1000 / x * (1 - x); $('#pn').textContent = left > 90 ? `باقي ${Math.round(left / 60)} دقايق تقريبًا` : left > 40 ? 'باقي دقيقة تقريبًا' : 'باقي أقل من دقيقة'; });
-      if (mine !== token || !out) return;
-      window.FormApp.state.frames = out.frames;
-      const res = window.FormAnalysis.analyze({ frames: out.frames, dt: out.meta.dt, width: out.meta.width, height: out.meta.height }, EX.byId(ex), {}), f = window.Advice.facts(res);
-      cur = { ex, file, url, meta: out.meta, n: res.n, f, hud: f.reps ? window.FormHud.model(res) : null, actual: f.reps }; result();
-    } catch (e) {
-      console.error(e); if (mine !== token) return; URL.revokeObjectURL(url);
-      film(e.message === 'video' ? 'ما قدرنا نفتح الفيديو. جرّب فيديو ثاني.' : seen ? 'وقف التحليل. جرّب فيديو أقصر.' : 'ما قدرنا نحمّل أداة التحليل. تأكد من الإنترنت وجرّب مرة ثانية.');
+  function drop() { token++; if (clip) { if (!clip.out) window.Track.cancel(); URL.revokeObjectURL(clip.url); } clip = cur = null; }
+  // Tracking does not depend on the exercise, so it starts at once and is usually well under way when the exercise is chosen.
+  function take(file) {
+    drop(); const c = clip = { file, url: URL.createObjectURL(file), t0: Date.now(), at: 0, out: null, err: null };
+    c.done = window.Track.run(c.url, x => { c.at = x; if (clip === c) bar(); }).then(out => { if (!out) throw new Error('cancelled'); c.out = out; }).catch(e => { c.err = e; }).then(() => { if (clip === c) bar(); });
+    pick();
+  }
+  function bar() {
+    const b = $('#bar'); if (!b || !clip) return; const x = clip.at, left = (Date.now() - clip.t0) / 1000 / x * (1 - x), n = $('#pn');
+    if (clip.out) { b.value = 1; n.textContent = 'الفيديو جاهز، باقي تختار التمرين.'; } else if (clip.err) return failed(clip);
+    else if (x) { b.value = x; n.textContent = 'نحلّل الفيديو، ' + (left > 90 ? `باقي ${Math.round(left / 60)} دقايق تقريبًا` : left > 40 ? 'باقي دقيقة تقريبًا' : 'باقي أقل من دقيقة'); }
+  }
+  function failed(c) {
+    console.error(c.err); const m = c.err.message; drop();
+    film(m === 'video' ? 'ما قدرنا نفتح الفيديو. جرّب فيديو ثاني.' : m === 'long' ? 'الفيديو طويل. خلّه أقل من دقيقتين.' : m === 'load' ? 'ما قدرنا نحمّل أداة التحليل. تأكد من الإنترنت وجرّب مرة ثانية.' : 'وقف التحليل. جرّب مرة ثانية أو فيديو أقصر.');
+  }
+  const row = x => `<button type="button" class="pickrow" data-ex="${esc(x.id)}"><b dir="ltr">${esc(x.name)}</b><small>${esc(x.part)}${x.fit === 'none' ? ' · بدون تحليل' : x.fit === 'close' ? ' · تحليل تقريبي' : ''}</small></button>`;
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function pick() {
+    show(`<h1>شنو التمرين؟</h1><progress id="bar" max="1"></progress><p class="note" id="pn" style="text-align:center">نحلّل الفيديو. خلّ الصفحة مفتوحة.</p>
+      <input type="search" id="find" placeholder="ابحث بالعربي أو الإنجليزي" aria-label="ابحث عن التمرين" autocomplete="off"><div id="list"></div><button type="button" class="link" id="other">غيّر الفيديو</button>`);
+    const list = $('#list'), home = () => { list.innerHTML = `<div class="grid">${AREAS.map(a => `<button type="button" data-area="${a}">${a}<small>${LIB.filter(x => x.area === a).length} تمرين</small></button>`).join('')}</div>`; };
+    const rows = (l, title) => { list.innerHTML = (title ? `<div class="arearow"><h2>${title}</h2><button type="button" data-home>كل العضلات</button></div>` : '') + (l.length ? l.map(row).join('') : '<p class="note" style="text-align:center;padding:16px 0">ما لقينا هالتمرين. جرّب اسم ثاني أو اختر العضلة.</p>'); };
+    home(); bar(); $('#other').onclick = () => { drop(); film(); };
+    $('#find').oninput = e => { const q = e.target.value.trim(); q ? rows(search(q).slice(0, 30)) : home(); };
+    list.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.area) { $('#find').value = ''; rows(LIB.filter(x => x.area === b.dataset.area).sort((p, q) => RANK[p.fit] - RANK[q.fit]), b.dataset.area); }
+      else if ('home' in b.dataset) home(); else if (b.dataset.ex) choose(LIB.find(x => x.id === b.dataset.ex));
+    };
+  }
+  async function choose(x) {
+    const c = clip, mine = ++token; if (!c) return film();
+    if (x.tool && !c.out && !c.err) {
+      show(`<h1>نحلّل مجموعتك</h1>${MV.has(x.tool) ? fig(x.tool).replace('<svg', '<svg class="big"') : ''}<progress id="bar" max="1"></progress><p class="note" id="pn" style="text-align:center">أول مرة تاخذ وقت أطول. خلّ الصفحة مفتوحة.</p><button type="button" class="link" id="stop">غيّر التمرين</button>`);
+      $('#stop').onclick = () => { token++; pick(); }; bar(); await c.done; if (mine !== token || clip !== c) return;
     }
+    if (x.tool && c.err) return failed(c);
+    let f = null, res = null;
+    if (x.tool) { const o = c.out; window.FormApp.state.frames = o.frames; res = window.FormAnalysis.analyze({ frames: o.frames, dt: o.meta.dt, width: o.meta.width, height: o.meta.height }, EX.byId(x.tool), {}); f = window.Advice.facts(res); }
+    cur = { x, file: c.file, url: c.url, meta: c.out && c.out.meta, n: res && res.n, f, hud: f && f.reps ? window.FormHud.model(res) : null, actual: f ? f.reps : 0 }; result();
   }
   function result() {
-    const c = cur, a = window.Advice.advise(c.f, c.f.reps, 6, 12);
-    show(`<section class="card say ${a.tone}"><h1 style="color:var(--c);margin:0">${a.title}</h1><p>${a.next}</p></section>` + (c.f.reps ? `<div class="player"></div><section class="card ask" id="ask"></section>` : '') +
-      `<button type="button" class="btn ${c.f.reps ? 'line' : ''}" id="again">صوّر مجموعة ثانية</button><p class="note" style="text-align:center">نتيجة تقريبية من الفيديو، وما تغني عن المدرب.</p>`);
-    say(a.title); $('#again').onclick = () => { URL.revokeObjectURL(c.url); cur = null; pick(); };
-    if (c.f.reps) { player(c); askCount(c); }
+    const c = cur, got = c.f && c.f.reps, a = c.f ? window.Advice.advise(c.f, c.f.reps, 6, 12) : { tone: 'none', title: 'هالتمرين ما نحلله بالفيديو للحين', next: 'حركته ما تبين زين للكاميرا. عطنا العدد والفيديو، وبيساعدنا نضيفه.' };
+    show(`<section class="card say ${a.tone}"><h1 style="color:var(--c);margin:0">${a.title}</h1><p>${a.next}</p></section>${got ? '<div class="player"></div>' : ''}<section class="card ask" id="ask"></section>
+      <div class="chosen"><span dir="ltr">${esc(c.x.name)}</span><button type="button" id="change">غيّر التمرين</button></div>
+      <button type="button" class="btn ${got ? 'line' : ''}" id="again">صوّر مجموعة ثانية</button>${c.f ? `<p class="note" style="text-align:center">${c.x.fit === 'close' ? 'تحليل هالتمرين تقريبي للحين.' : 'نتيجة تقريبية من الفيديو.'} ما تغني عن المدرب.</p>` : ''}`);
+    say(a.title); $('#again').onclick = () => { drop(); film(); }; $('#change').onclick = () => { cur = null; pick(); };
+    if (got) { player(c); askCount(c); } else askActual(c);
   }
   function askCount(c) {
-    $('#ask').innerHTML = `<h2>حسبنا لك ${c.f.reps === 1 ? 'تكرار واحد' : c.f.reps === 2 ? 'تكرارين' : c.f.reps <= 10 ? c.f.reps + ' تكرارات' : c.f.reps + ' تكرار'}. صحيح؟</h2><div class="two"><button type="button" class="btn" id="yes">إي، صحيح</button><button type="button" class="btn soft" id="no">لا</button></div>`;
-    $('#yes').onclick = () => { c.actual = c.f.reps; confirm(c); };
-    $('#no').onclick = () => {
-      $('#ask').innerHTML = `<h2>كم سويت؟</h2><div class="count"><span>عدد التكرارات</span><div><button type="button" id="up" aria-label="زيد تكرار">+</button><output>${c.actual}</output><button type="button" id="dn" aria-label="نقّص تكرار">−</button></div></div><button type="button" class="btn" id="ok">تم</button>`;
-      const step = d => { c.actual = Math.max(0, Math.min(99, c.actual + d)); $('#ask output').textContent = c.actual; }; $('#up').onclick = () => step(1); $('#dn').onclick = () => step(-1); $('#ok').onclick = () => confirm(c);
-    };
+    // When the arms take turns only one of them is followed.
+    const n = c.f.reps, each = /alternating/i.test(c.x.name) && c.x.tool !== 'lunge';
+    $('#ask').innerHTML = `<h2>حسبنا لك ${n === 1 ? 'تكرار واحد' : n === 2 ? 'تكرارين' : n <= 10 ? n + ' تكرارات' : n + ' تكرار'}${each ? ' لكل ذراع' : ''}. صحيح؟</h2><div class="two"><button type="button" class="btn" id="yes">إي، صحيح</button><button type="button" class="btn soft" id="no">لا</button></div>`;
+    $('#yes').onclick = () => { c.actual = n; confirm(c); }; $('#no').onclick = () => askActual(c);
+  }
+  function askActual(c) {
+    $('#ask').innerHTML = `<h2>كم سويت؟</h2><div class="count"><span>عدد التكرارات</span><div><button type="button" id="up" aria-label="زيد تكرار">+</button><output>${c.actual}</output><button type="button" id="dn" aria-label="نقّص تكرار">−</button></div></div><button type="button" class="btn" id="ok">تم</button>`;
+    const ok = $('#ok'), step = d => { c.actual = Math.max(0, Math.min(99, c.actual + d)); $('#ask output').textContent = c.actual; ok.disabled = !c.actual; }; step(0); $('#up').onclick = () => step(1); $('#dn').onclick = () => step(-1); ok.onclick = () => confirm(c);
   }
   function confirm(c) {
     c.saved = saveSet(c); c.saved.catch(e => console.error(e));
     if (c.file.size > 90 * 1024 * 1024) return thanks();
-    $('#ask').innerHTML = `<h2>تعطينا الفيديو عشان نحسّن التحليل؟</h2><p class="note">اختياري. يشوفه فريق فاكتف بس، وتقدر تحذفه أي وقت من صفحة التمارين على نفس الجهاز.</p><div class="two"><button type="button" class="btn" id="give">إي، أوافق</button><button type="button" class="btn soft" id="skip">لا، شكرًا</button></div><p class="err" id="err" role="alert"></p>`;
+    $('#ask').innerHTML = `<h2>تعطينا الفيديو عشان نحسّن التحليل؟</h2><p class="note">اختياري. يشوفه فريق فاكتف بس، وتقدر تحذفه أي وقت من الصفحة الأولى على نفس الجهاز.</p><div class="two"><button type="button" class="btn" id="give">إي، أوافق</button><button type="button" class="btn soft" id="skip">لا، شكرًا</button></div><p class="err" id="err" role="alert"></p>`;
     $('#skip').onclick = thanks;
     $('#give').onclick = async () => {
       const b = $('#give'); b.disabled = $('#skip').disabled = true; b.textContent = 'نرسله…';
@@ -115,7 +148,7 @@
   function thanks(t) { const s = typeof t === 'string' ? t : 'شكرًا لك.'; $('#ask').innerHTML = `<p class="sent">${s}</p>`; say(s); }
   function askForget() {
     show(`<h1>نحذف بياناتك؟</h1><p class="lead">ينحذف اسمك ورقمك ونتائجك وفيديوهاتك من عندنا.</p><div class="two"><button type="button" class="btn" id="yesDel">إي، احذفها</button><button type="button" class="btn soft" id="noDel">لا</button></div><p class="err" id="err" role="alert"></p>`);
-    $('#noDel').onclick = pick; $('#yesDel').onclick = forget;
+    $('#noDel').onclick = () => film(); $('#yesDel').onclick = forget;
   }
   async function forget() {
     const b = $('#yesDel'); b.disabled = true;
@@ -131,11 +164,11 @@
     p.onclick = () => { if (v.paused) v.play().catch(() => { }); else v.pause(); };
     (document.fonts ? document.fonts.load('700 20px "Readex Pro"') : Promise.resolve()).finally(() => { paint(); v.play().catch(() => { }); });
   }
-  $('#file').addEventListener('change', function () { const f = this.files[0]; this.value = ''; if (f) analyse(f); });
+  $('#file').addEventListener('change', function () { const f = this.files[0]; this.value = ''; if (f) take(f); });
   const calm = matchMedia('(prefers-reduced-motion: reduce)'); let lastT = 0;
   const tick = t => { requestAnimationFrame(tick); if (calm.matches || document.hidden || t - lastT < 50) return; lastT = t; document.querySelectorAll('svg[data-move]').forEach(s => { const r = s.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) s.innerHTML = MV.draw(s.dataset.move, MV.phase(s.dataset.move, t / 1000).t); }); };
   requestAnimationFrame(tick);
-  window.FactiveTry = { analyse(id, file) { ex = id; analyse(file); } };
+  window.FactiveTry = { example(file, id) { take(file); choose(LIB.find(x => x.id === id)); } };
   if (me.name && me.phone) { // signed up before, on this device
-    signUp().catch(() => { }); pick(); } else hello();
+    signUp().catch(() => { }); film(); } else hello();
 })();

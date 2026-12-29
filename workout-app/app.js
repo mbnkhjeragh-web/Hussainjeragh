@@ -97,7 +97,7 @@
     try {
       const out = await window.Track.run(url, x => { const b = $('#bar'); if (!b || job !== me) return; b.value = x; seen = x; const left = (Date.now() - t0) / 1000 / x * (1 - x); $('#pn').textContent = left > 90 ? 'باقي ' + Math.round(left / 60) + ' دقايق تقريبًا' : left > 40 ? 'باقي دقيقة تقريبًا' : 'باقي أقل من دقيقة'; });
       if (job !== me) return; if (!out) return problem('انلغى التحليل.'); finish(url, out.frames, out.meta);
-    } catch (err) { console.error(err); if (job !== me) return; const vid = String(err.message) === 'video'; problem(vid ? 'ما قدرنا نفتح الفيديو. جرّب فيديو ثاني.' : seen ? 'وقف التحليل. جرّب مرة ثانية.' : 'هذي الصفحة نموذج، وما تحلل فيديوهات على هالجهاز. حلّل فيديوك على موقعنا.', !vid && !seen); }
+    } catch (err) { console.error(err); if (job !== me) return; const vid = /^(video|long)$/.test(err.message); problem(err.message === 'long' ? 'الفيديو طويل. خلّه أقل من دقيقتين.' : vid ? 'ما قدرنا نفتح الفيديو. جرّب فيديو ثاني.' : seen ? 'وقف التحليل. جرّب مرة ثانية.' : 'هذي الصفحة نموذج، وما تحلل فيديوهات على هالجهاز. حلّل فيديوك على موقعنا.', !vid && !seen); }
   }
   async function demo() {
     const e = +$('#view').dataset.e; job = { e, s: nextSet(e) }; $('#demo').disabled = true;

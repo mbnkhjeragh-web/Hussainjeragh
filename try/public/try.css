@@ -20,3 +20,11 @@ html:has(.framed){height:auto;background:transparent;color-scheme:light}
 .framed .card,.framed .grid button{box-shadow:0 0 0 1px var(--line)}
 .framed .btn{color:#fff}.framed .btn.soft,.framed .btn.line{color:var(--ink)}
 .framed .none{--c:#1a1436}.framed :focus-visible{outline-color:#1a1436}.framed .steps svg{stroke:var(--red)}
+
+#find{width:100%;min-height:54px;margin:14px 0;padding:0 16px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-size:17px}#find:focus{outline:0;border-color:var(--red)}
+.grid button{padding:16px;min-height:78px;font-size:18px}.grid small{display:block;color:var(--mute);font-size:14px;font-weight:400}
+.pickrow{display:block;width:100%;min-height:62px;padding:10px 16px;margin-bottom:8px;border-radius:16px;background:var(--card);text-align:start}.pickrow b{display:block;font-weight:500;text-align:right;line-height:1.4}.pickrow small{color:var(--mute);font-size:14px}
+.framed .pickrow{box-shadow:0 0 0 1px var(--line)}
+.arearow{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.arearow h2{font-size:20px;font-weight:600}.arearow button,.chosen button{min-height:44px;color:var(--red);font-weight:500}
+.chosen{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 4px 8px;color:var(--mute);font-size:15px}.chosen button{flex:none}
+body:not(.framed) :is(.arearow,.chosen) button{color:#ff8b84}

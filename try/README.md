@@ -1,6 +1,6 @@
 # فاكتف: نسخة العوام
 
-صفحة مستقلة: الاسم ورقم الواتساب، ثم الفيديو، ثم النتيجة، ثم «العدّ صحيح؟»، ثم موافقة اختيارية على حفظ الفيديو.
+صفحة مستقلة: الاسم ورقم الواتساب، ثم الفيديو، ثم التمرين (234 تمرين من قاعدة بيانات فاكتف)، ثم النتيجة، ثم «العدّ صحيح؟»، ثم موافقة اختيارية على حفظ الفيديو.
 التحليل يصير على هاتف الشخص. كل ملفات أداة التتبّع موجودة في `public/mp`، فما تعتمد على موقع خارجي (الخط فقط من Google Fonts).
 
 ## Deploy (Samer)
@@ -52,16 +52,16 @@ It is up to 492 px wide, grows with its content and takes the site's light look.
 
 ## Where the data is
 
-- **D1 `factive-try`**: `people` (name, phone, source) and `sets` (exercise, our count, the person's count, seconds per rep).
+- **D1 `factive-try`**: `people` (name, phone, source) and `sets` (exercise id and name from the Factive database, our count, the person's count, seconds per rep).
 - **R2 `factive-try-videos`**: only the videos people agreed to give, named `person/set`.
 
 There is no public way to read any of it; use the Cloudflare dashboard and keep access to the few who need it.
-"Delete my data" on the exercise page removes the person's rows and videos.
+"Delete my data" on the video page removes the person's rows and videos.
 
 Sets we counted wrong and have a video for, which is what improves the counting:
 
 ```sql
-SELECT exercise, counted, actual, video FROM sets WHERE video IS NOT NULL AND actual <> counted;
+SELECT name, tool, counted, actual, video FROM sets WHERE video IS NOT NULL AND actual IS NOT counted;
 ```
 
 The analysis does not learn by itself: these clips are used to adjust `public/analysis.js` and re-test it.
@@ -72,3 +72,8 @@ The analysis does not learn by itself: these clips are used to adjust `public/an
 npx wrangler d1 execute factive-try --local --file schema.sql
 npx wrangler dev
 ```
+
+## Exercises
+
+`public/library.js` is a copy of the Factive database. When the database changes, update it there: `tool` is the movement
+in `exercises.js` (or `library.js`) that the analysis follows, `null` when a video cannot show it.
