@@ -12,10 +12,6 @@ binding = "DB"
 database_name = "factive-try"
 database_id = "PUT-THE-ID-FROM-STEP-2-HERE"
 
-[[r2_buckets]]
-binding = "VIDEOS"
-bucket_name = "factive-try-videos"
-
 [[ratelimits]]
 name = "LIMIT"
 namespace_id = "1001"

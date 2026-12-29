@@ -1,6 +1,5 @@
-// Saves set results and (only when the person agreed) videos. Nothing here lets anyone read data back:
-// the team reads it in the Cloudflare dashboard (D1 and R2).
-const MAX_VIDEO = 90 * 1024 * 1024;
+// Saves the results of sets. Videos are never sent here. Nothing here lets anyone read data back:
+// the team reads it in the Cloudflare dashboard (D1).
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const bad = (why, status = 400) => json({ error: why }, status);
 const int = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);
@@ -50,27 +49,8 @@ async function api(req, env, url) {
     return json({ set });
   }
 
-  if (route === 'PUT /api/video') {
-    const id = req.headers.get('x-id'), set = url.searchParams.get('set'), type = req.headers.get('content-type') || '', size = Number(req.headers.get('content-length'));
-    if (!(await person(env, id, req.headers.get('x-key')))) return bad('unknown', 401);
-    if (!type.startsWith('video/')) return bad('type', 415);
-    if (!(size > 0 && size <= MAX_VIDEO)) return bad('size', 413);
-    const row = await env.DB.prepare('SELECT id, video FROM sets WHERE id = ? AND person = ?').bind(set, id).first();
-    if (!row) return bad('set', 404);
-    if (row.video) return bad('already saved', 409);
-    const name = id + '/' + set;
-    await env.VIDEOS.put(name, req.body, { httpMetadata: { contentType: type } });
-    await env.DB.prepare('UPDATE sets SET video = ? WHERE id = ?').bind(name, set).run();
-    return json({ ok: true });
-  }
-
   if (route === 'POST /api/delete') {
     const b = await body(req); if (!b || !(await person(env, b.id, b.key))) return bad('unknown', 401);
-    for (let cursor; ;) {
-      const list = await env.VIDEOS.list({ prefix: b.id + '/', cursor });
-      if (list.objects.length) await env.VIDEOS.delete(list.objects.map(o => o.key));
-      if (!list.truncated) break; cursor = list.cursor;
-    }
     await env.DB.batch([env.DB.prepare('DELETE FROM sets WHERE person = ?').bind(b.id), env.DB.prepare('DELETE FROM people WHERE id = ?').bind(b.id)]);
     return json({ ok: true });
   }

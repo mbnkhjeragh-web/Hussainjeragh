@@ -1,6 +1,6 @@
 # فاكتف: نسخة العوام
 
-صفحة مستقلة، بدون تسجيل: الفيديو، ثم التمرين (234 تمرين من قاعدة بيانات فاكتف)، ثم النتيجة، ثم موافقة اختيارية على حفظ الفيديو.
+صفحة مستقلة، بدون تسجيل: الفيديو، ثم التمرين (234 تمرين من قاعدة بيانات فاكتف)، ثم النتيجة. الفيديو ما يطلع من هاتف الشخص، وينحفظ بس اسم التمرين والنتيجة.
 التحليل يصير على هاتف الشخص. كل ملفات أداة التتبّع موجودة في `public/mp`، فما تعتمد على موقع خارجي (الخط فقط من Google Fonts).
 
 ## Deploy (Samer)
@@ -12,7 +12,6 @@ cd try
 npx wrangler login
 npx wrangler d1 create factive-try                 # copy the database_id it prints into wrangler.toml
 npx wrangler d1 execute factive-try --remote --file schema.sql
-npx wrangler r2 bucket create factive-try-videos   # R2 must be enabled on the account first
 npx wrangler deploy
 ```
 
@@ -59,19 +58,18 @@ It is up to 492 px wide, grows with its content and takes the site's light look.
 ## Where the data is
 
 - **D1 `factive-try`**: `people` (one row for each phone or computer that got a result: a random number and the source; no names or phone numbers) and `sets` (exercise id and name from the Factive database, our count, the person's count, seconds per rep).
-- **R2 `factive-try-videos`**: only the videos people agreed to give, named `person/set`.
 
 There is no public way to read any of it; use the Cloudflare dashboard and keep access to the few who need it.
-"Delete my data" on the video page removes the person's rows and videos.
+"Delete my data" on the video page removes the person's rows. Videos are never sent to the server.
 
-Sets we counted wrong and have a video for, which is what improves the counting. `actual` is empty unless the person corrected
-the count (nobody is asked), so also look at some of the others:
+Sets whose count the person corrected, to see which exercises need work (`actual` is empty unless they corrected it; nobody is asked):
 
 ```sql
-SELECT name, tool, counted, actual, video FROM sets WHERE video IS NOT NULL AND actual <> counted;
+SELECT name, tool, counted, actual FROM sets WHERE actual <> counted;
 ```
 
-The analysis does not learn by itself: these clips are used to adjust `public/count.js` and re-test it.
+The analysis does not learn by itself. To improve the counting, film a few sets at the gym with their real count, adjust
+`public/count.js` and re-test it.
 
 ## Local run
 

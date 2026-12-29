@@ -1,5 +1,5 @@
-/* Public try-out: give a video, pick the exercise (the body is already being tracked meanwhile), see the result,
-   and optionally let us keep the video. The count is shown, not asked about; a wrong one can be corrected. */
+/* Public try-out: give a video, pick the exercise (the body is already being tracked meanwhile), see the result.
+   The video never leaves the phone. The count is shown, not asked about; a wrong one can be corrected. */
 (() => {
   'use strict';
   const $ = s => document.querySelector(s), EX = window.FormExercises, KEY = 'factive-try';
@@ -129,7 +129,7 @@
   }
   const NEAR = ['بعيد', 'متوسط', 'قريب', 'وصلت'];
   const reps = n => n === 1 ? 'تكرار واحد' : n === 2 ? 'تكرارين' : n <= 10 ? n + ' تكرارات' : n + ' تكرار';
-  const word = c => c.f ? window.Advice.advise(c.f, c.actual || c.f.reps, 6, 12) : { tone: 'none', title: 'هالتمرين ما نحلله للحين', next: 'فيديوك بيساعدنا نضيفه.' };
+  const word = c => c.f ? window.Advice.advise(c.f, c.actual || c.f.reps, 6, 12) : { tone: 'none', title: 'هالتمرين ما نحلله للحين', next: 'جرّب تمرين ثاني.' };
   // The three numbers: how many, how long one took, how close to failure.
   function tiles(c) {
     const f = c.f, n = c.actual || f.reps, sure = f.clear || f.told, slow = f.avg >= 2, t = f.avg !== null, z = !sure || Math.abs(n - f.reps) > 1 && !(f.each && Math.abs(n - f.reps / 2) <= 1) ? null : f.zone, each = f.each && n === f.reps && f.each[0] === f.each[1] ? f.each[0] + ' لكل ذراع' : f.one && n === f.reps ? 'ذراع وحدة' : !sure ? 'تقريبًا' : '';
@@ -145,10 +145,10 @@
   function result() {
     const c = cur, got = c.f && c.f.reps;
     show(`<div class="chosen">${GEAR.html(c.x)}<span dir="ltr">${esc(c.x.name)}</span><button type="button" id="change">غيّر التمرين</button></div>
-      <section id="say"></section>${got ? '<div class="player"></div>' : ''}<section class="card ask" id="ask"></section>
-      <button type="button" class="btn ${got ? 'line' : ''}" id="again">صوّر مجموعة ثانية</button>${c.f ? `<p class="note" style="text-align:center">النتيجة تقريبية، والمرجع مدربك</p>` : ''}`);
+      <section id="say"></section>${got ? '<div class="player"></div>' : ''}
+      <button type="button" class="btn" id="again">صوّر مجموعة ثانية</button>${c.f ? `<p class="note" style="text-align:center">النتيجة تقريبية، والمرجع مدربك</p>` : ''}`);
     say(verdict(c).title); $('#again').onclick = () => { drop(); film(); }; $('#change').onclick = () => { cur = null; pick(); };
-    if (got) player(c); store(c); askVideo(c);
+    if (got) player(c); store(c);
   }
   // Only for the person who sees that the count is wrong: nobody is asked about it.
   function correct(c) {
@@ -157,28 +157,8 @@
     const step = d => { n = Math.max(1, Math.min(99, n + d)); $('#fixer output').textContent = n; }; $('#up').onclick = () => step(1); $('#dn').onclick = () => step(-1);
     $('#ok').onclick = () => { c.actual = n; c.f.told = true; verdict(c); store(c); say('انحفظ العدد: ' + n); };
   }
-  function askVideo(c) {
-    const k = c.clip, box = $('#ask'); if (k.answer || c.file.size > 90 * 1024 * 1024) { box.hidden = k.answer !== 'yes'; return thanks('وصلنا الفيديو. شكرًا لك.', true); }
-    box.innerHTML = `<h2>نحفظ فيديوك عشان نحسّن التحليل؟</h2><p class="note">اختياري. يشوفه فريق فاكتف بس، وتقدر تحذفه بعدين.</p><div class="two"><button type="button" class="btn" id="give">أوافق</button><button type="button" class="btn soft" id="skip">لا، شكرًا</button></div><p class="err" id="err" role="alert"></p>`;
-    $('#skip').onclick = () => { k.answer = 'no'; thanks('شكرًا لك.'); };
-    $('#give').onclick = async () => {
-      const b = $('#give'); b.disabled = $('#skip').disabled = true; b.textContent = 'جاري الإرسال 0%';
-      try {
-        const set = await k.saving.catch(() => store(c));
-        const r = await send(c.file, set, x => { b.textContent = `جاري الإرسال ${x}%`; });
-        if (!r.ok && r.status !== 409) throw new Error('video ' + r.status); k.answer = 'yes'; if (cur && cur.clip === k) thanks('وصلنا الفيديو. شكرًا لك.');
-      } catch (e) { console.error(e); if (cur !== c) return; b.disabled = $('#skip').disabled = false; b.textContent = 'جرّب مرة ثانية'; $('#err').textContent = 'ما انرسل الفيديو. تأكد من الإنترنت.'; }
-    };
-  }
-  function send(file, set, show) {
-    return new Promise((res, rej) => {
-      const x = new XMLHttpRequest(); x.open('PUT', 'api/video?set=' + encodeURIComponent(set)); x.setRequestHeader('content-type', file.type.startsWith('video/') ? file.type : 'video/mp4'); x.setRequestHeader('x-id', me.id); x.setRequestHeader('x-key', me.key);
-      x.upload.onprogress = e => { if (e.lengthComputable) show(Math.min(99, Math.floor(100 * e.loaded / e.total))); }; x.onload = () => res({ ok: x.status >= 200 && x.status < 300, status: x.status }); x.onerror = () => rej(new Error('network')); x.send(file);
-    });
-  }
-  function thanks(s, quiet) { $('#ask').innerHTML = `<p class="sent">${s}</p>`; if (!quiet) say(s); }
   function askForget() {
-    show(`<h1>نحذف بياناتك؟</h1><p class="lead">تنحذف نتائجك وفيديوهاتك من عندنا.</p><div class="two"><button type="button" class="btn" id="yesDel">إي، احذفها</button><button type="button" class="btn soft" id="noDel">لا</button></div><p class="err" id="err" role="alert"></p>`);
+    show(`<h1>نحذف بياناتك؟</h1><p class="lead">تنحذف كل نتائجك من عندنا.</p><div class="two"><button type="button" class="btn" id="yesDel">إي، احذفها</button><button type="button" class="btn soft" id="noDel">لا</button></div><p class="err" id="err" role="alert"></p>`);
     $('#noDel').onclick = () => film(); $('#yesDel').onclick = forget;
   }
   async function forget() {
