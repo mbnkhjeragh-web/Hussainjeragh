@@ -90,14 +90,14 @@
     clips[id] = { url, meta, n: res.n, hud: f.reps ? window.FormHud.model(res) : null };
     draft = { id, e: job.e, s: job.s, f, reps: f.reps, a: A.advise(f, f.reps, LO, HI) }; job = null; go('done'); $('#live').textContent = 'وصل الرد: ' + draft.a.title;
   }
-  function problem(text) { const e = job ? job.e : 0; job = null; go('film-' + (e + 1)); setTimeout(() => { const p = $('#err'); if (p) { p.textContent = text; p.style.color = 'var(--bad)'; } }, 60); }
+  function problem(text, site) { const e = job ? job.e : 0; job = null; go('film-' + (e + 1)); setTimeout(() => { const p = $('#err'); if (p) { p.textContent = text; p.style.color = 'var(--bad)'; if (site) p.insertAdjacentHTML('afterend', '<a class="btn" style="margin-top:12px" target="_blank" rel="noopener" href="https://form-check.samprep.workers.dev/app/">افتح موقع التحليل</a>'); } }, 60); }
   async function analyse(file) {
     const e = +$('#view').dataset.e, me = job = { e, s: nextSet(e) }, url = URL.createObjectURL(file); go('run');
     const t0 = Date.now(); let seen = 0;
     try {
       const out = await window.Track.run(url, x => { const b = $('#bar'); if (!b || job !== me) return; b.value = x; seen = x; const left = (Date.now() - t0) / 1000 / x * (1 - x); $('#pn').textContent = left > 90 ? 'باقي ' + Math.round(left / 60) + ' دقايق تقريبًا' : left > 40 ? 'باقي دقيقة تقريبًا' : 'باقي أقل من دقيقة'; });
       if (job !== me) return; if (!out) return problem('انلغى التحليل.'); finish(url, out.frames, out.meta);
-    } catch (err) { console.error(err); if (job === me) problem(String(err.message) === 'video' ? 'ما قدرنا نفتح الفيديو. جرّب فيديو ثاني.' : seen ? 'وقف التحليل. جرّب مرة ثانية.' : 'ما قدرنا نحمّل أداة التحليل. تأكد من الإنترنت وجرّب مرة ثانية.'); }
+    } catch (err) { console.error(err); if (job !== me) return; const vid = String(err.message) === 'video'; problem(vid ? 'ما قدرنا نفتح الفيديو. جرّب فيديو ثاني.' : seen ? 'وقف التحليل. جرّب مرة ثانية.' : 'هذي الصفحة نموذج، وما تحلل فيديوهات على هالجهاز. حلّل فيديوك على موقعنا.', !vid && !seen); }
   }
   async function demo() {
     const e = +$('#view').dataset.e; job = { e, s: nextSet(e) }; $('#demo').disabled = true;

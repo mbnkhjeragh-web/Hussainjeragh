@@ -1,0 +1,22 @@
+name = "factive-try"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "factive-try"
+database_id = "PUT-THE-ID-FROM-STEP-2-HERE"
+
+[[r2_buckets]]
+binding = "VIDEOS"
+bucket_name = "factive-try-videos"
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+simple = { limit = 300, period = 60 }
