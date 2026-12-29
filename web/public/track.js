@@ -154,7 +154,8 @@
       } finally { next(); }
       if (job.cancel) return null;
       if (tool.kind === 'GPU' && s.filter(function (x) { return x.lm; }).length < 0.05 * s.length) { cpuOnly = true; reset(); throw new Error('blind'); }   // some phones' graphics chips see nothing
-      return { frames: resample(s, fps, v.duration), meta: { dt: 1 / fps, width: W, height: H } };
+      var frames = resample(s, fps, v.duration); if (window.FormCount && window.FormCount.own) frames = window.FormCount.own(frames, 1 / fps);   // without anyone who walked past
+      return { frames: frames, meta: { dt: 1 / fps, width: W, height: H } };
     } finally { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); }
   }
 

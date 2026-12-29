@@ -6,7 +6,7 @@
    Settings and weights were fitted on one half of the labelled sets (Countix, MM-Fit) and checked on the other half. */
 (function (root) {
   'use strict';
-  var O = { hs: [0.25, 0.35, 0.45, 0.55], hw: [1, 1, 1, 0.3], pp: 4, cv: 4, am: 0.5, st: 1, co: 2, nb: 0.2, part: 0.35, minPer: 0.45, again: 0.7, deg: 45, len: 0.35, alt: 0, rise: 0.3, rise0: 0, fall: 0, gapf: 2.2, ampf: 0.55, ampo: 1.6, lev: 0.3, rest: 0.6, move: 0, beat: 1.8, edge: 0.4, levE: 0.55, ampE: 0.35, restE: 0.6, soft: 1.25, quick: 0, post: 0.4, postk: 3, vis: 0.5, long: 7, seen: 0.35, arms: 1, gape: 2.6 };
+  var O = { hs: [0.25, 0.35, 0.45, 0.55], hw: [1, 1, 1, 0.3], pp: 4, cv: 4, am: 0.5, st: 1, co: 2, nb: 0.2, part: 0.35, minPer: 0.45, again: 0.7, deg: 45, len: 0.35, alt: 0, rise: 0.3, rise0: 0, fall: 0, gapf: 2.2, ampf: 0.55, ampo: 1.6, lev: 0.3, rest: 0.6, move: 0, beat: 1.8, edge: 0.4, levE: 0.55, ampE: 0.35, restE: 0.6, soft: 1.25, quick: 0, post: 0.4, postk: 3, vis: 0.5, long: 7, seen: 0.35, arms: 1, gape: 2.6, own: 1 };
   // How often each kind of reading gave the exact count on the labelled sets used for fitting (S = one side, M = mean of both sides,
   // X = the more bent side). The last four rows are for exercises without labelled sets of their own.
   var BASE = 0.35, PRIOR = {
@@ -238,9 +238,30 @@
   function over(frames) {
     return frames.map(function (f) { var m = f.lm; if (!m) return 1; var l = m[15].v >= 0.35 ? m[11].y - m[15].y : NaN, r = m[16].v >= 0.35 ? m[12].y - m[16].y : NaN; return (fin(l) || fin(r)) && !(l > 0) && !(r > 0) ? 0 : 1; });
   }
+  /* Someone walks past the camera and the tracker follows them for a moment: the body jumps to another place, or is lost, and is then
+     back where it was. The pictures in between belong to the other person and are left out. */
+  function own(frames, dt) {
+    var n = frames.length, C = [], T = [], i, j, k;
+    for (i = 0; i < n; i++) { var m = frames[i].lm; if (!m) { C.push(null); continue; } var sx = (m[11].x + m[12].x) / 2, sy = (m[11].y + m[12].y) / 2, hx = (m[23].x + m[24].x) / 2, hy = (m[23].y + m[24].y) / 2; C.push([sx, sy, hx, hy]); T.push(Math.hypot(sx - hx, sy - hy)); }
+    var U = pct(T, 0.5), far = function (a, b) { return Math.min(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(a[2] - b[2], a[3] - b[3])); }; if (!(U > 0)) return frames;
+    var step = Math.max(1, Math.round(0.1 / dt)), long = Math.round(3 / dt), out = null;
+    for (i = step; i < n; i++) {
+      if (!C[i - step]) continue; var from = C[i - step], lost = !C[i];
+      if (!lost && far(C[i], from) < 0.45 * U) continue;
+      if (lost) { for (k = i; k < n && !C[k]; k++); if (k >= n || k - i > long || far(C[k], from) < 0.45 * U) { i = Math.max(i, k); continue; } }   // only lost for a moment, not somebody else
+      for (j = i + 1; j < n && j - i <= long; j++) if (C[j] && far(C[j], from) < 0.3 * U) break;
+      if (j >= n || j - i > long) continue;
+      var size = []; for (k = i; k < j; k++) if (C[k]) size.push(Math.hypot(C[k][0] - C[k][2], C[k][1] - C[k][3])); var z = pct(size, 0.5) / Math.hypot(from[0] - from[2], from[1] - from[3]);
+      var calm = 0; for (k = Math.max(0, i - step - Math.round(2 / dt)); k < i - step; k++) if (C[k]) calm = Math.max(calm, far(C[k], from));
+      if (!(z > 1.2 || z < 0.7) || calm > 0.3 * U) continue;   // the same size, or a body that was moving anyway: the person's own movement
+      out = out || frames.slice(); for (k = Math.max(0, i - step); k < Math.min(n, j + step); k++) out[k] = { t: frames[k].t, lm: null };
+      i = j + step;
+    }
+    return out || frames;
+  }
   function count(frames, dt, ex, opts) {
     var o = {}, k; for (k in O) o[k] = O[k]; for (k in (opts || {})) o[k] = opts[k];
-    var sign = plan(ex), S = readings(frames, sign, dt), n = frames.length, all = Object.keys(sign), sided = all.filter(function (b) { return SIDED[b]; }), mid = all.filter(function (b) { return !SIDED[b]; });
+    if (o.own) frames = own(frames, dt); var sign = plan(ex), S = readings(frames, sign, dt), n = frames.length, all = Object.keys(sign), sided = all.filter(function (b) { return SIDED[b]; }), mid = all.filter(function (b) { return !SIDED[b]; });
     S._g = OVER[ex.id] ? over(frames) : null;
     var arms = ex.primary === 'elbow' || ex.primary === 'shoulder', how = arms ? sides(S, sided, dt) : 'both', list = [], i;
     if (how === 'turns' && o.seen && Math.min(S._v.L, S._v.R) < o.seen) how = 'both';   // an arm that is hidden cannot be seen taking turns
@@ -270,6 +291,6 @@
     var V = votes(S, list.concat(mid), sign, ex, dt, o), d = decide(V, ex, o); if (!d) return null;
     return { n: d.n, reps: d.top.P, s: d.top.s, r: d.top.r, key: d.top.k, ang: d.top.ang, share: d.share, near: d.near, sides: how, votes: opts && opts.keep ? V : null };
   }
-  var api = { count: count, O: O, PRIOR: PRIOR, kind: kind, plan: plan, _: { votes: votes, decide: decide, readings: readings, sides: sides, weight: weight } };
+  var api = { count: count, own: own, O: O, PRIOR: PRIOR, kind: kind, plan: plan, _: { votes: votes, decide: decide, readings: readings, sides: sides, weight: weight } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FormCount = api;
 })(typeof window !== 'undefined' ? window : this);
