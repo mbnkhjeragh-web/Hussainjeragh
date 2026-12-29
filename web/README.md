@@ -7,5 +7,9 @@
 - التخزين: Netlify Blobs — `ft_people`, `ft_sets`, `ft_videos` (الفيديو مخزّن مقاطع عشان يتجاوز حد حجم الطلب في Netlify).
 
 ## النشر
-رمز الإدارة في `api.mjs` (ثابت `ADMIN`) لازم يتغيّر لرمز سري قبل النشر.
-النشر الحالي تم عبر أداة Netlify المربوطة. للنشر اليدوي: `netlify deploy --prod` بعد `netlify link`.
+الموقع: https://factive-form-check.netlify.app
+
+- رمز صفحة الإدارة محفوظ في Netlify فقط: Project configuration ← Environment variables ← `ADMIN_TOKEN`. لا يُكتب في الكود أبدًا، لأن هذا المستودع عام.
+- بعد ربط المستودع في Netlify (Base directory: `web`)، كل تعديل يُرفع على فرع الإنتاج يُنشر وحده.
+- النصوص في `public/try.js` و`public/advice.js` و`public/hud.js`، والألوان والشكل في `public/try.css` و`public/base.css`، والتمارين في `public/library.js`.
+- العدّ في `public/count.js`: لا يُعدَّل قبل اختباره على فيديوهات معدودة.

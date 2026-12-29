@@ -1,7 +1,7 @@
 import { getStore } from "@netlify/blobs";
 
-// Admin access token (server-side only; never served to the browser).
-const ADMIN = "REPLACE_WITH_ADMIN_TOKEN";
+// The password of admin.html. It is kept in the project's environment variables on Netlify (ADMIN_TOKEN), never in the code: this repository is public.
+const admin = (pw) => { const t = Netlify.env.get("ADMIN_TOKEN"); return typeof t === "string" && t.length >= 16 && pw === t; };
 
 const people = () => getStore({ name: "ft_people", consistency: "strong" });
 const sets = () => getStore({ name: "ft_sets", consistency: "strong" });
@@ -70,7 +70,7 @@ export default async (req) => {
 
     // ---- admin (token-gated; used by admin.html) ----
     if (path === "admin" || path === "admin/chunk") {
-      if (url.searchParams.get("pw") !== ADMIN) return bad("no", 401);
+      if (!admin(url.searchParams.get("pw"))) return bad("no", 401);
       if (path === "admin") {
         const { blobs } = await sets().list();
         const rows = [];
