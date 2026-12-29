@@ -15,7 +15,7 @@
   const FRAMED = window.parent !== window; if (FRAMED) document.body.classList.add('framed');
   const tell = m => window.parent.postMessage(Object.assign({ factiveTry: 1 }, m), '*');
   let first = true;
-  function toTop() { if (!FRAMED) return scrollTo(0, 0); if (!first) tell({ top: 1 }); first = false; }
+  function toTop() { scrollTo(0, 0); if (FRAMED && !first) tell({ top: 1 }); first = false; }
   if (FRAMED) new ResizeObserver(() => tell({ height: Math.ceil($('#view').getBoundingClientRect().height) })).observe($('#view'));
   const say = t => { $('#live').textContent = t; };
 
@@ -135,6 +135,7 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)'); let lastT = 0;
   const tick = t => { requestAnimationFrame(tick); if (calm.matches || document.hidden || t - lastT < 50) return; lastT = t; document.querySelectorAll('svg[data-move]').forEach(s => { const r = s.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) s.innerHTML = MV.draw(s.dataset.move, MV.phase(s.dataset.move, t / 1000).t); }); };
   requestAnimationFrame(tick);
+  window.FactiveTry = { analyse(id, file) { ex = id; analyse(file); } };
   if (me.name && me.phone) { // signed up before, on this device
     signUp().catch(() => { }); pick(); } else hello();
 })();
