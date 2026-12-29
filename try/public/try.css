@@ -5,7 +5,7 @@ h1{font-size:28px;font-weight:600;line-height:1.35;margin-bottom:6px}
 label{display:block;margin-bottom:14px;font-weight:500}
 label input{display:block;width:100%;min-height:54px;margin-top:6px;padding:0 16px;border-radius:16px;border:1px solid var(--line);background:var(--bg);font-size:17px}
 label input:focus{outline:0;border-color:var(--red)}
-.err{color:var(--bad);font-size:15px;min-height:24px;margin:8px 0 0}
+.err{color:var(--bad);font-size:15px;margin:10px 0 0}.err:empty{margin:0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .grid button{background:var(--card);border-radius:24px;padding:10px 10px 16px;font-weight:500;line-height:1.4}
 .grid svg{display:block;width:100%;background:var(--deep);border-radius:18px;margin-bottom:10px}
@@ -15,7 +15,7 @@ label input:focus{outline:0;border-color:var(--red)}
 /* Inside the Factive site: its light look, no frame of its own */
 html:has(.framed){height:auto;background:transparent;color-scheme:light}
 .framed{--bg:#fff;--card:#fff;--up:#f1f0f3;--line:#d9d7de;--ink:#1a1436;--mute:#625e70;--red:#d92f2f;--deep:#fdeeed;--good:#15803d;--mid:#a85b00;--bad:#c62828;color-scheme:light;height:auto;background:transparent}
-.framed main{padding:4px 16px 16px}.framed .top img{display:none}.framed .top{justify-content:center;min-height:0;margin:0 0 10px}
+.framed main{padding:4px 16px 16px}.framed .top img{display:none}.framed .top{display:none}
 .framed h1{text-align:center}.framed .lead{text-align:center}.framed .say h1{text-align:start}
 .framed .card,.framed .grid button{box-shadow:0 0 0 1px var(--line)}
 .framed .btn{color:#fff}.framed .btn.soft,.framed .btn.line{color:var(--ink)}
@@ -38,5 +38,16 @@ body:not(.framed) :is(.arearow,.chosen) button{color:#ff8b84}
 .tiles small,.tiles span{font-size:14px;color:var(--mute);line-height:1.4}.tiles b{display:flex;align-items:center;justify-content:center;gap:3px;height:44px;font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--c,var(--ink))}.tiles b i{font-style:normal;font-size:16px}.tiles b.t{font-size:20px}.tiles .none b.t{font-size:15px}
 .tiles .meter{display:flex;gap:3px;width:100%;max-width:84px;height:20px;align-items:center}.meter i{flex:1;height:7px;border-radius:9px;background:var(--line)}.meter .on{background:var(--c)}
 .tiles div:first-child{--c:var(--ink)}
-.who{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--mute);font-size:15px}.who b{color:var(--ink);font-weight:500}.who button,.fix{min-height:44px;padding:0 4px;color:var(--mute);font-size:15px;text-decoration:underline}body:not(.framed) .who{justify-content:flex-start}
+.fix{min-height:44px;padding:0 4px;color:var(--mute);font-size:15px;text-decoration:underline}
 .fix{display:block;margin:8px auto -8px}#fixer{flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}#fixer #ok{width:100%;height:auto;min-height:48px;margin:0;border-radius:99px;font-size:17px;line-height:1.6;background:var(--red)}
+/* filming: what a right and a wrong video look like */
+.film{padding:14px;margin-top:14px}.shots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shots figure{margin:0;position:relative;text-align:center}
+.shots img{display:block;width:100%;height:auto;border-radius:22px;border:4px solid var(--c);background:#ececee}.shots .yes{--c:var(--good)}.shots .no{--c:var(--bad)}
+.shots figcaption{margin-top:8px;font-weight:500;font-size:15px;line-height:1.4}
+.shots figure::after{content:"";position:absolute;top:-6px;inset-inline-start:-6px;width:38px;height:38px;border-radius:50%;background:var(--c) center/20px no-repeat;box-shadow:0 0 0 3px var(--card)}
+.shots .yes::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11l4 4 8-9'/%3E%3C/svg%3E")}
+.shots .no::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 5l10 10M15 5L5 15'/%3E%3C/svg%3E")}
+body:not(.framed) .shots{--good:#15803d;--bad:#c62828}
+.tips{list-style:none;margin:16px 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tips li{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:15px;line-height:1.35}
+.tips svg{width:48px;height:48px;padding:11px;border-radius:50%;background:var(--deep);stroke:#ff8b84;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.framed .tips svg{stroke:var(--red)}
+.foot{display:flex;justify-content:center;gap:16px}.foot .link{margin:6px 0 0}

@@ -7,7 +7,7 @@
   function facts(res) {
     var m = window.FormHud.model(res), e = window.FormHud.effort(res), fast = m.reps.filter(function (r) { return r.fast; }).length;
     return { reps: m.reps.length, times: m.reps.map(function (r) { return r.time; }), fast: fast, zone: e.zone, failed: !!e.failed, seat: m.seat && m.seat.known ? m.seat.reps : null,
-      clear: res.quality.level !== 'low', each: res.quality.sides === 'turns' ? res.quality.each : null,
+      clear: res.quality.level !== 'low', view: res.ex.view === 'front' ? 'من الأمام' : 'من الجنب', each: res.quality.sides === 'turns' ? res.quality.each : null,
       one: /^[LR]$/.test(res.quality.sides) && /curl|raise|overhead/.test(res.ex.id) && res.ex.primary !== 'knee',   // only one arm was seen working; the other may be hidden
        avg: mid(m.reps.filter(function (r) { return !r.half; }).map(function (r) { return r.time; })), tested: res.ex.tested === 'yes' };
   }
@@ -17,9 +17,9 @@
     // Arms taking turns: the weight is judged by the repetitions of one arm, whichever way the person counts them.
     var half = f.each ? f.reps / 2 : null, own = half !== null && Math.abs(reps - half) <= 1, per = half === null || own ? reps : Math.round(reps / 2);
     var a = { tone: 'good', title: '', next: '', coach: false, why: '' }, zone = Math.abs(reps - f.reps) > 1 && !own ? null : f.zone, hard = zone !== null && zone >= 2, off = f.seat ? f.seat.length : 0;
-    if (!f.reps) return { tone: 'none', title: 'ما قدرنا نحسب التكرارات', next: 'صوّر مرة ثانية: جسمك كامل، والهاتف ثابت وبعيد 2 إلى 3 أمتار.', coach: false, why: 'الفيديو غير واضح' };
+    if (!f.reps) return { tone: 'none', title: 'ما قدرنا نحسب التكرارات', next: 'صوّر مرة ثانية ' + (f.view || 'من الجنب') + '، وجسمك كامل.', coach: false, why: 'الفيديو غير واضح' };
     // An unsure count is no ground for advice about the weight.
-    if (!f.clear && reps === f.reps && !f.told) return { tone: 'none', title: 'العدد تقريبي', next: 'جزء من الحركة ما كان واضح. المرة الجاية ثبّت الهاتف، وخلّ جسمك كامل ظاهر.', coach: true, why: 'التصوير مو واضح كفاية' };
+    if (!f.clear && reps === f.reps && !f.told) return { tone: 'none', title: 'العدد تقريبي', next: 'المرة الجاية صوّر ' + (f.view || 'من الجنب') + '، وجسمك كامل.', coach: true, why: 'التصوير مو واضح كفاية' };
     if (off >= 2) { a.tone = 'bad'; a.title = 'ثبّت جلستك على المقعد'; a.next = 'نفس الوزن أو أخف شوي، وخلّ ظهرك وجلستك ثابتين.'; a.why = 'ارتفع عن المقعد في ' + off + ' تكرارات'; a.coach = true; }
     else if (f.fast >= Math.max(2, f.reps / 3)) { a.tone = 'mid'; a.title = 'تمهّل أكثر'; a.next = 'نفس الوزن، وخذ ثانيتين أو أكثر في كل تكرار.'; a.why = 'سريع في ' + f.fast + ' من ' + f.reps; }
     else if (zone === null) { a.tone = 'none'; a.title = 'سرعتك ممتازة'; a.next = per < 4 ? 'صوّر المجموعة كاملة عشان نعرف قربك من الفشل العضلي.' : 'كمّل بنفس الوزن.'; }

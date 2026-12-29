@@ -57,11 +57,11 @@
 
   // ---------- screens ----------
   function hello(other) {
-    show(`<h1>صوّر مجموعتك واعرف نتيجتك</h1><p class="lead">نعطيك عدد تكراراتك وسرعتك وقربك من الفشل العضلي.</p>
+    show(`<h1>صوّر مجموعتك واعرف نتيجتك</h1><p class="lead">تكراراتك، سرعتك، وقربك من الفشل العضلي.</p>
       <form class="card" id="f" novalidate><label>الاسم<input id="name" autocomplete="name" maxlength="80"></label>
       <label>رقم الواتساب<input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" dir="ltr" style="text-align:right"></label>
       <button class="btn">ابدأ</button><p class="err" id="err" role="alert"></p></form>
-      <p class="note">نحفظ اسمك ورقمك ونتيجتك عند فاكتف، وممكن نتواصل معك على الواتساب. الفيديو يتحلل على جهازك، وما ينحفظ عندنا إلا إذا وافقت بعد النتيجة.</p>`);
+      <p class="note">نحفظ اسمك ورقمك ونتيجتك، وممكن نراسلك. فيديوك يبقى بجهازك إلا إذا وافقت نحفظه.</p>`);
     if (!other) { $('#name').value = me.name || ''; $('#phone').value = me.phone || ''; }
     $('#f').onsubmit = e => {
       e.preventDefault();
@@ -73,13 +73,14 @@
   }
   function film(err) {
     window.Track.warm().catch(() => { });
-    show(`<p class="who"><span>أهلًا <b></b></span><button type="button" id="who">مو أنت؟</button></p><h1>حط فيديو مجموعتك</h1><p class="lead">وبعدها تختار التمرين.</p><section class="card"><ul class="steps">
-      <li><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="14" rx="2"/><path d="M12 16v3M7 22l5-3 5 3"/></svg><span>ثبّت الهاتف وأبعده 2 إلى 3 أمتار</span></li>
-      <li><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v7M7 11h10M12 15l-3 6M12 15l3 6"/></svg><span>صوّر من الجنب، وجسمك كامل ظاهر. الرفع الجانبي وضغط الكتف والسحب العلوي من الأمام.</span></li>
-      <li><svg viewBox="0 0 24 24"><path d="M4 12h16M7 7v10M17 7v10"/></svg><span>4 تكرارات أو أكثر، والفيديو أقل من دقيقة</span></li></ul>
+    show(`<h1>حط فيديو مجموعتك</h1><section class="card film">
+      <div class="shots"><figure class="yes"><img src="photos/film_ok.webp" alt="" width="480" height="640"><figcaption>كامل ومن الجنب</figcaption></figure><figure class="no"><img src="photos/film_bad.webp" alt="" width="480" height="640"><figcaption>قريب ومقصوص</figcaption></figure></div>
+      <ul class="tips"><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="2"/><path d="M12 15v3M6 22l6-4 6 4"/></svg>ثبّت الهاتف</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6v12M21 6v12M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3"/></svg>بعيد 2-3 م</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9V4l3 2M19 15v5l-3-2M5.5 7a8 8 0 0 1 14 4M18.5 17a8 8 0 0 1-14-4"/></svg><span><bdi dir="ltr">4+</bdi> تكرارات</span></li></ul>
       <button type="button" class="btn" id="go"><i class="cam"></i>صوّر أو اختر فيديو</button><p class="err" id="err" role="alert"></p></section>
-      <button type="button" class="link" id="del">احذف بياناتي وفيديوهاتي</button>`);
-    $('.who b').textContent = me.name; $('.who').hidden = !me.name; $('#who').onclick = () => hello(true); $('#err').textContent = err || ''; $('#go').onclick = () => $('#file').click(); $('#del').onclick = askForget;
+      <div class="foot"><button type="button" class="link" id="who"></button><button type="button" class="link" id="del">احذف بياناتي</button></div>`);
+    $('#who').textContent = `مو ${me.name}؟`; $('#who').hidden = !me.name; $('#who').onclick = () => hello(true); $('#err').textContent = err || ''; $('#go').onclick = () => $('#file').click(); $('#del').onclick = askForget;
   }
   function drop() { token++; if (clip) { if (!clip.out) window.Track.cancel(); URL.revokeObjectURL(clip.url); } clip = cur = null; }
   // Tracking does not depend on the exercise, so it starts at once and is usually well under way when the exercise is chosen.
@@ -90,8 +91,8 @@
   }
   function bar() {
     const b = $('#bar'); if (!b || !clip) return; const x = clip.at, left = (Date.now() - clip.t0) / 1000 / x * (1 - x), n = $('#pn');
-    if (clip.out) { b.value = 1; n.textContent = 'الفيديو جاهز، باقي تختار التمرين.'; } else if (clip.err) return failed(clip);
-    else if (x) { b.value = x; n.textContent = 'نحلّل الفيديو، ' + (left > 90 ? `باقي ${Math.round(left / 60)} دقايق تقريبًا` : left > 40 ? 'باقي دقيقة تقريبًا' : 'باقي أقل من دقيقة'); }
+    if (clip.out) { b.value = 1; n.textContent = 'الفيديو جاهز'; } else if (clip.err) return failed(clip);
+    else if (x) { b.value = x; n.textContent = (left > 90 ? `باقي ${Math.round(left / 60)} دقايق تقريبًا` : left > 40 ? 'باقي دقيقة تقريبًا' : 'باقي أقل من دقيقة'); }
   }
   function failed(c) {
     console.error(c.err); const m = c.err.message; drop();
@@ -100,7 +101,7 @@
   const row = x => `<button type="button" class="exc" data-ex="${esc(x.id)}">${GEAR.html(x)}<b dir="ltr">${esc(x.name)}</b><small>${esc(x.part)}${x.fit === 'none' ? ' · بدون تحليل' : x.fit === 'close' ? ' · تقريبي' : ''}</small></button>`;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function pick() {
-    show(`<h1>شنو التمرين؟</h1><progress id="bar" max="1"></progress><p class="note" id="pn" style="text-align:center">نحلّل الفيديو. خلّ الصفحة مفتوحة.</p>
+    show(`<h1>شنو التمرين؟</h1><progress id="bar" max="1"></progress><p class="note" id="pn" style="text-align:center">نحلّل الفيديو…</p>
       <input type="search" id="find" placeholder="ابحث بالعربي أو الإنجليزي" aria-label="ابحث عن التمرين" autocomplete="off"><div id="list"></div><button type="button" class="link" id="other">غيّر الفيديو</button>`);
     const list = $('#list'), home = () => { list.innerHTML = `<div class="grid">${AREAS.map(a => `<button type="button" data-area="${a}"><img src="photos/${FACE[a]}.webp" alt="" width="320" height="320">${a}<small>${LIB.filter(x => x.area === a).length} تمرين</small></button>`).join('')}</div>`; };
     const rows = (l, title) => { list.innerHTML = (title ? `<div class="arearow"><h2>${title}</h2><button type="button" data-home>كل العضلات</button></div>` : '') + (l.length ? `<div class="exs">${l.map(row).join('')}</div>` : '<p class="note" style="text-align:center;padding:16px 0">ما لقينا هالتمرين. جرّب اسم ثاني أو اختر العضلة.</p>'); };
@@ -115,7 +116,7 @@
   async function choose(x) {
     const c = clip, mine = ++token; if (!c) return film();
     if (x.tool && !c.out && !c.err) {
-      show(`<h1>نحلّل مجموعتك</h1>${MV.has(x.tool) ? fig(x.tool).replace('<svg', '<svg class="big"') : ''}<progress id="bar" max="1"></progress><p class="note" id="pn" style="text-align:center">أول مرة تاخذ وقت أطول. خلّ الصفحة مفتوحة.</p><button type="button" class="link" id="stop">غيّر التمرين</button>`);
+      show(`<h1>نحلّل مجموعتك</h1>${MV.has(x.tool) ? fig(x.tool).replace('<svg', '<svg class="big"') : ''}<progress id="bar" max="1"></progress><p class="note" id="pn" style="text-align:center">أول مرة تاخذ وقت أطول</p><button type="button" class="link" id="stop">غيّر التمرين</button>`);
       $('#stop').onclick = () => { token++; pick(); }; bar(); await c.done; if (mine !== token || clip !== c) return;
     }
     if (x.tool && c.err) return failed(c);
@@ -125,7 +126,7 @@
   }
   const NEAR = ['بعيد', 'متوسط', 'قريب', 'وصلت'];
   const reps = n => n === 1 ? 'تكرار واحد' : n === 2 ? 'تكرارين' : n <= 10 ? n + ' تكرارات' : n + ' تكرار';
-  const word = c => c.f ? window.Advice.advise(c.f, c.actual || c.f.reps, 6, 12) : { tone: 'none', title: 'هالتمرين ما نحلله بالفيديو للحين', next: 'حركته ما تبين زين للكاميرا. إذا عطيتنا الفيديو بيساعدنا نضيفه.' };
+  const word = c => c.f ? window.Advice.advise(c.f, c.actual || c.f.reps, 6, 12) : { tone: 'none', title: 'هالتمرين ما نحلله للحين', next: 'فيديوك بيساعدنا نضيفه.' };
   // The three numbers: how many, how long one took, how close to failure.
   function tiles(c) {
     const f = c.f, n = c.actual || f.reps, sure = f.clear || f.told, slow = f.avg >= 2, t = f.avg !== null, z = !sure || Math.abs(n - f.reps) > 1 && !(f.each && Math.abs(n - f.reps / 2) <= 1) ? null : f.zone, each = f.each && n === f.reps && f.each[0] === f.each[1] ? f.each[0] + ' لكل ذراع' : f.one && n === f.reps ? 'ذراع وحدة' : !sure ? 'تقريبًا' : '';
@@ -142,7 +143,7 @@
     const c = cur, got = c.f && c.f.reps;
     show(`<div class="chosen">${GEAR.html(c.x)}<span dir="ltr">${esc(c.x.name)}</span><button type="button" id="change">غيّر التمرين</button></div>
       <section id="say"></section>${got ? '<div class="player"></div>' : ''}<section class="card ask" id="ask"></section>
-      <button type="button" class="btn ${got ? 'line' : ''}" id="again">صوّر مجموعة ثانية</button>${c.f ? `<p class="note" style="text-align:center">${c.x.fit === 'close' ? 'تحليل هالتمرين تقريبي للحين.' : 'نتيجة تقريبية من الفيديو.'} ما تغني عن المدرب.</p>` : ''}`);
+      <button type="button" class="btn ${got ? 'line' : ''}" id="again">صوّر مجموعة ثانية</button>${c.f ? `<p class="note" style="text-align:center">النتيجة تقريبية، والمرجع مدربك</p>` : ''}`);
     say(verdict(c).title); $('#again').onclick = () => { drop(); film(); }; $('#change').onclick = () => { cur = null; pick(); };
     if (got) player(c); store(c); askVideo(c);
   }
@@ -155,7 +156,7 @@
   }
   function askVideo(c) {
     const k = c.clip, box = $('#ask'); if (k.answer || c.file.size > 90 * 1024 * 1024) { box.hidden = k.answer !== 'yes'; return thanks('وصلنا الفيديو. شكرًا لك.', true); }
-    box.innerHTML = `<h2>تعطينا الفيديو عشان نحسّن التحليل؟</h2><p class="note">اختياري. يشوفه فريق فاكتف بس، وتقدر تحذفه أي وقت من الصفحة الأولى على نفس الجهاز.</p><div class="two"><button type="button" class="btn" id="give">إي، أوافق</button><button type="button" class="btn soft" id="skip">لا، شكرًا</button></div><p class="err" id="err" role="alert"></p>`;
+    box.innerHTML = `<h2>نحفظ فيديوك عشان نحسّن التحليل؟</h2><p class="note">اختياري. يشوفه فريق فاكتف بس، وتقدر تحذفه بعدين.</p><div class="two"><button type="button" class="btn" id="give">أوافق</button><button type="button" class="btn soft" id="skip">لا، شكرًا</button></div><p class="err" id="err" role="alert"></p>`;
     $('#skip').onclick = () => { k.answer = 'no'; thanks('شكرًا لك.'); };
     $('#give').onclick = async () => {
       const b = $('#give'); b.disabled = $('#skip').disabled = true; b.textContent = 'نرسله…';
