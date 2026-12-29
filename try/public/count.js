@@ -6,7 +6,7 @@
    Settings and weights were fitted on one half of the labelled sets (Countix, MM-Fit) and checked on the other half. */
 (function (root) {
   'use strict';
-  var O = { hs: [0.25, 0.35, 0.45, 0.55], hw: [1, 1, 1, 0.3], pp: 4, cv: 4, am: 0.5, st: 1, co: 2, nb: 0.2, part: 0.35, minPer: 0.45, again: 0.7, deg: 45, len: 0.35, alt: 0, rise: 0.3, rise0: 0, fall: 0, gapf: 2.2, ampf: 0.55, ampo: 1.6, lev: 0.3, rest: 0.6, move: 0, beat: 1.8, edge: 0.4, levE: 0.55, ampE: 0.35, restE: 0.6, soft: 1.25, quick: 0, post: 0.4, postk: 3, vis: 0.5, long: 7, seen: 0.35, arms: 1, gape: 2.6, own: 1 };
+  var O = { hs: [0.25, 0.35, 0.45, 0.55], hw: [1, 1, 1, 0.3], pp: 4, cv: 4, am: 0.5, st: 1, co: 2, nb: 0.2, part: 0.35, minPer: 0.45, again: 0.7, deg: 45, len: 0.35, alt: 0, rise: 0.3, rise0: 0, fall: 0, gapf: 2.2, ampf: 0.55, ampo: 1.6, lev: 0.3, rest: 0.6, move: 0, beat: 1.8, edge: 0.4, levE: 0.55, ampE: 0.35, restE: 0.6, soft: 1.25, quick: 0, post: 0.4, postk: 3, vis: 0.5, long: 7, seen: 0.35, arms: 1, gape: 2.6, own: 1, half: 0.3 };
   // How often each kind of reading gave the exact count on the labelled sets used for fitting (S = one side, M = mean of both sides,
   // X = the more bent side). The last four rows are for exercises without labelled sets of their own.
   var BASE = 0.35, PRIOR = {
@@ -143,7 +143,7 @@
     if (d === 1) e.push({ i: hi, t: 1 }); if (d === -1) e.push({ i: lo, t: -1 }); return e;
   }
   // Far ends of the reps in one reading, at one threshold.
-  function peaks(s, r, h, dt, o, gate, rise, at, id, still) {
+  function peaks(s, r, h, dt, o, gate, rise, at, id, still, down) {   // down: the rep starts with the lowering, so the lift comes after the far end
     var e = turns(s, h * r), P = [], i, j;
     if (o.again > 0 && e.length > 4) {   // one big movement before or after the set must not hide the reps
       var d = []; for (i = 1; i < e.length; i++) d.push(Math.abs(s[e[i].i] - s[e[i - 1].i])); var m = pct(d, 0.5); if (m < o.again * r) e = turns(s, h * m);
@@ -162,6 +162,13 @@
       var du = pct(P.slice(1, -1).map(function (p) { return p.c - p.a; }), 0.5), f0 = P[0], f1 = P[P.length - 1];
       if (f1.R < 0.5 * f1.L && f1.c >= s.length - 3 && f1.c - f1.a < o.edge * du) P.pop();
       if (f0.L < 0.5 * f0.R && f0.a <= 2 && f0.c - f0.a < o.edge * du) P.shift();
+    }
+    // A rep that the video cuts in two counts only when its lift is seen: a set filmed from the top of its first lift, or one that
+    // ends on the way down with no way back up, would otherwise count one too many. A lift that is seen counts without its lowering.
+    if (o.half && P.length > 2) {
+      var mh = pct(P.map(function (p) { return Math.max(p.L, p.R); }), 0.5), h1 = P[P.length - 1], h0 = P[0];
+      if (down) { if (h1.c >= s.length - 3 && h1.R < o.half * mh) P.pop(); }
+      else if (h0.a <= 2 && h0.L < o.half * mh) P.shift();
     }
     // Lifting the weight over the head from the chest is not a rep of an overhead extension. Sitting up once more to leave is not a sit-up.
     if (P.length > 1 && id === 'triceps_overhead' && gate) { var low = 0; for (j = Math.max(0, P[0].a - 3); j <= P[0].a + 3 && j < gate.length; j++) low += gate[j] ? 0 : 1; if (low > 3) P.shift(); }
@@ -203,7 +210,7 @@
       var s = (S._c = S._c || {})[k] || (S._c[k] = clean(a, dt)), sg = sign[k.replace(/[LRMX]$/, '')], t = s; if (sg < 0) { t = new Float64Array(n); for (i = 0; i < n; i++) t[i] = -s[i]; }
       var r = pct(t, 0.97) - pct(t, 0.03); if (!(r > 0)) return;
       o.hs.forEach(function (h, hi) {
-        var P = peaks(t, r, h, dt, o, S._g, start, S._at, ex.id, o.arms ? (ex.primary === 'elbow' || ex.primary === 'shoulder') && ex.id !== 'pushup' && ex.id !== 'dip' : true), d = [], i; for (i = 1; i < P.length; i++) d.push((P[i].b - P[i - 1].b) * dt);
+        var P = peaks(t, r, h, dt, o, S._g, start, S._at, ex.id, o.arms ? (ex.primary === 'elbow' || ex.primary === 'shoulder') && ex.id !== 'pushup' && ex.id !== 'dip' : true, !!ex.eccFirst), d = [], i; for (i = 1; i < P.length; i++) d.push((P[i].b - P[i - 1].b) * dt);
         var m = pct(d, 0.5), cv = d.length > 1 ? Math.min(1, 1.5 * pct(d.map(function (x) { return Math.abs(x - m); }), 0.5) / m) : 0.3, am = P.map(function (p) { return Math.max(p.L, p.R); });
         out.push({ k: k, h: hi, s: t, r: r, cov: cov, vis: see(S, k), beat: P.length ? pct(P.map(function (p) { return (p.c - p.a) * dt; }), 0.5) : 0, ang: /^(ea|sa|ka|ha)/.test(k), P: P, cv: cv, am: am.length ? 1 - pct(am, 0.2) / Math.max.apply(null, am) : 0 });
       });

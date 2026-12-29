@@ -24,7 +24,7 @@
   var GROW = { upper: [1.12, 1.28, 1.5], lower: [1.1, 1.2, 1.35] };
   function growth(res) {
     var t = timed(res).filter(function (r) { return !r.half; }).map(function (r) { return r.time; }), m = t.length; if (m < 4) return null;
-    var f = t.slice(0, Math.ceil(m / 2)).sort(function (a, b) { return a - b; }), from = (f[(f.length - 1) >> 1] + f[f.length >> 1]) / 2, to = m < 6 ? Math.min(t[m - 1], t[m - 2]) : median(t.slice(-3));
+    var f = t.slice(0, Math.ceil(m / 2)).sort(function (a, b) { return a - b; }), from = (f[(f.length - 1) >> 1] + f[f.length >> 1]) / 2, to = m < 6 ? Math.min(t[m - 1], t[m - 2]) : Math.min(median(t.slice(-3)), (t[m - 1] + t[m - 2]) / 2);   // tiredness lasts to the end: slow reps followed by a quick last one were a pause
     return from > 0 && to > 0.7 * from ? { from: from, to: to, x: to / from } : null;
   }
   function median(a) { var b = a.slice().sort(function (x, y) { return x - y; }); return b.length ? b[Math.floor((b.length - 1) / 2)] : NaN; }
@@ -59,8 +59,9 @@
      rise above it by a tenth of the trunk's length (about 5 cm) for a quarter of a second. The camera cannot see the contact itself:
      someone who hovers for the whole set, or lifts by less than that, is not caught. A rise that never comes back down is the person
      sitting down or getting up, not a lift during the set. The limits are the author's choice. */
-  var SEAT = { chest_press_machine: 1, incline_press_machine: 1, bench_press: 1, incline_bench: 1, lat_pulldown: 1, seated_row: 1, leg_extension: 1, leg_press: 1, leg_curl: 1,
-    shoulder_press: 2, triceps_overhead: 2, lateral_raise: 2, front_raise: 2 },   // 2 = done seated or standing: looked at only when seated. Curls are left out: the arm pad hides the hips, and the guess was wrong on real clips
+  var SEAT = { chest_press_machine: 1, incline_press_machine: 1, bench_press: 1, incline_bench: 1, lat_pulldown: 1, seated_row: 1,
+    shoulder_press: 2, triceps_overhead: 2, lateral_raise: 2, front_raise: 2 },   // 2 = done seated or standing: looked at only when seated. Curls are left out: the arm pad hides the hips, and the guess was wrong on real clips.
+    // The leg machines (extension, curl, press) are left out too: the tracked hip point moves with the thighs there, and every rep of clean coach demos was flagged
     FEET_MOVE = { leg_extension: 1, leg_press: 1, leg_curl: 1 }, RISE = 0.1, HOLD = 0.25;
   function seat(res, list) {
     var frames = window.FormApp.state.frames, kind = SEAT[res.ex.id], L = res.side === 'left' ? 0 : 1, n = res.n, i;
