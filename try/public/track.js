@@ -100,6 +100,10 @@
     parts.forEach(function (p) { var n = Math.max(1, Math.round((p[1] - p[0]) / step)); for (var i = 0; i < n; i++) times.push(p[0] + (i + 0.5) * (p[1] - p[0]) / n); });
     for (var i = 0; i < times.length; i++) {
       if (job.cancel) return null;
+      // A page that is not on screen is given no new pictures: every seek would show the same old one, and the still body would be
+      // counted as dozens of tiny reps. Wait until the page is back.
+      while (document.hidden && !job.cancel) await new Promise(function (r) { setTimeout(r, 300); });
+      if (job.cancel) return null;
       var wait = once(v, 'seeked', 2500); v.currentTime = times[i];
       if (await wait) { missed = 0; out.push({ t: times[i], lm: detect(times[i]) }); } else if (++missed >= 4) throw new Error('stuck');
       if (i % 3 === 0) { job.tick((i + 1) / times.length); await new Promise(function (r) { setTimeout(r, 0); }); }

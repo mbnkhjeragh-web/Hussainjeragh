@@ -85,19 +85,19 @@
     {"id":"6a1f3d13f29634d0f3e43369","name":"Standing Dumbbell Curls","part":"بايسيبس","area":"بايسبس وسواعد","tool":"biceps_curl","fit":"direct","gear":"dumbbell"},
     {"id":"664243e990503cc729acce9c","name":"Two cables Bicep Curl","part":"بايسيبس","area":"بايسبس وسواعد","tool":"biceps_curl","fit":"close","gear":"cable_two"},
     {"id":"664243e990503cc729acce9d","name":"V-BAR BICEP CURLS","part":"بايسيبس","area":"بايسبس وسواعد","tool":"biceps_curl","fit":"direct","gear":"cable_low"},
-    {"id":"664243e990503cc729accefe","name":"Calf press on leg press","part":"ربلة الساق","area":"أرجل","tool":null,"fit":"none","gear":"leg_press"},
-    {"id":"66aa6dd597c11867e55db31a","name":"Seated Dumbbell Calf Raises","part":"ربلة الساق","area":"أرجل","tool":null,"fit":"none","gear":"seat_db"},
-    {"id":"664243e990503cc729acceff","name":"Seated Machine Calf Raises","part":"ربلة الساق","area":"أرجل","tool":null,"fit":"none","gear":"calf_seat"},
-    {"id":"664243e990503cc729accf00","name":"Smith Machine Calf Raises","part":"ربلة الساق","area":"أرجل","tool":null,"fit":"none","gear":"smith"},
-    {"id":"68359ea90947c01b7a1bf84f","name":"Standing calf raises","part":"ربلة الساق","area":"أرجل","tool":null,"fit":"none","gear":"calf_stand"},
-    {"id":"664243e990503cc729acce86","name":"Cable chest fly","part":"صدر عزل","area":"صدر","tool":null,"fit":"none","gear":"cable_two"},
-    {"id":"664243e990503cc729acce88","name":"Dumbbell fly","part":"صدر عزل","area":"صدر","tool":null,"fit":"none","gear":"bench_db"},
-    {"id":"664243e990503cc729acce87","name":"Dumbbell Fly on Step","part":"صدر عزل","area":"صدر","tool":null,"fit":"none","gear":"step_db"},
-    {"id":"664243e990503cc729acce89","name":"Gym80 Machine Chest fly","part":"صدر عزل","area":"صدر","tool":null,"fit":"none","gear":"pec_deck"},
-    {"id":"6af75e17d448442b209acb8d","name":"Hammer strength Pec Deck Machine Fly","part":"صدر عزل","area":"صدر","tool":null,"fit":"none","gear":"pec_deck"},
-    {"id":"6af75e188ecf9f4881b55756","name":"Seated Cable Fly","part":"صدر عزل","area":"صدر","tool":null,"fit":"none","gear":"cable_two"},
+    {"id":"664243e990503cc729accefe","name":"Calf press on leg press","part":"ربلة الساق","area":"أرجل","tool":"calf_raise","fit":"direct","gear":"leg_press"},
+    {"id":"66aa6dd597c11867e55db31a","name":"Seated Dumbbell Calf Raises","part":"ربلة الساق","area":"أرجل","tool":"calf_raise","fit":"direct","gear":"seat_db"},
+    {"id":"664243e990503cc729acceff","name":"Seated Machine Calf Raises","part":"ربلة الساق","area":"أرجل","tool":"calf_raise","fit":"direct","gear":"calf_seat"},
+    {"id":"664243e990503cc729accf00","name":"Smith Machine Calf Raises","part":"ربلة الساق","area":"أرجل","tool":"calf_raise","fit":"direct","gear":"smith"},
+    {"id":"68359ea90947c01b7a1bf84f","name":"Standing calf raises","part":"ربلة الساق","area":"أرجل","tool":"calf_raise","fit":"direct","gear":"calf_stand"},
+    {"id":"664243e990503cc729acce86","name":"Cable chest fly","part":"صدر عزل","area":"صدر","tool":"chest_fly","fit":"direct","gear":"cable_two"},
+    {"id":"664243e990503cc729acce88","name":"Dumbbell fly","part":"صدر عزل","area":"صدر","tool":"chest_fly","fit":"direct","gear":"bench_db"},
+    {"id":"664243e990503cc729acce87","name":"Dumbbell Fly on Step","part":"صدر عزل","area":"صدر","tool":"chest_fly","fit":"direct","gear":"step_db"},
+    {"id":"664243e990503cc729acce89","name":"Gym80 Machine Chest fly","part":"صدر عزل","area":"صدر","tool":"chest_fly","fit":"direct","gear":"pec_deck"},
+    {"id":"6af75e17d448442b209acb8d","name":"Hammer strength Pec Deck Machine Fly","part":"صدر عزل","area":"صدر","tool":"chest_fly","fit":"direct","gear":"pec_deck"},
+    {"id":"6af75e188ecf9f4881b55756","name":"Seated Cable Fly","part":"صدر عزل","area":"صدر","tool":"chest_fly","fit":"direct","gear":"cable_two"},
     {"id":"664243e990503cc729accf01","name":"Cable Reverse Grip Curl","part":"سواعد","area":"بايسبس وسواعد","tool":"biceps_curl","fit":"close","gear":"cable_low"},
-    {"id":"664243e990503cc729accf02","name":"DB Wrist Curls","part":"سواعد","area":"بايسبس وسواعد","tool":null,"fit":"none","gear":"dumbbell"},
+    {"id":"664243e990503cc729accf02","name":"DB Wrist Curls","part":"سواعد","area":"بايسبس وسواعد","tool":"wrist_curl","fit":"direct","gear":"dumbbell"},
     {"id":"664243e990503cc729accf03","name":"Reverse Barbell Curl","part":"سواعد","area":"بايسبس وسواعد","tool":"biceps_curl","fit":"close","gear":"barbell"},
     {"id":"664243e990503cc729accf04","name":"REVERSE DB CURL","part":"سواعد","area":"بايسبس وسواعد","tool":"biceps_curl","fit":"close","gear":"dumbbell"},
     {"id":"664243e990503cc729accecd","name":"Alternating DB front raise","part":"أكتاف أمامية","area":"أكتاف","tool":"front_raise","fit":"close","gear":"dumbbell"},
@@ -188,7 +188,7 @@
     {"id":"664243e990503cc729accedd","name":"Reverse Machine Flyes","part":"أكتاف خلفية","area":"أكتاف","tool":"rear_delt_fly","fit":"direct","gear":"reverse_fly"},
     {"id":"664243e990503cc729accede","name":"Seated Rear delt Raise","part":"أكتاف خلفية","area":"أكتاف","tool":"rear_delt_fly","fit":"close","gear":"seat_db"},
     {"id":"6af75eac8ecf9f4881b5579c","name":"Single Arm Cable Rear Delt Fly","part":"أكتاف خلفية","area":"أكتاف","tool":"rear_delt_fly","fit":"close","gear":"cable_mid"},
-    {"id":"6b0d56a5b8409216c76fa5ca","name":"Bent Over Lateral Raises","part":"أكتاف جانبية","area":"أكتاف","tool":null,"fit":"none","gear":"dumbbell"},
+    {"id":"6b0d56a5b8409216c76fa5ca","name":"Bent Over Lateral Raises","part":"أكتاف جانبية","area":"أكتاف","tool":"rear_delt_fly","fit":"close","gear":"dumbbell"},
     {"id":"664243e990503cc729acced2","name":"Cable Crossover Lateral Raise","part":"أكتاف جانبية","area":"أكتاف","tool":"lateral_raise","fit":"direct","gear":"cable_two"},
     {"id":"664243e990503cc729acced3","name":"Cable Rope Upright Row","part":"أكتاف جانبية","area":"أكتاف","tool":"upright_row","fit":"close","gear":"cable_low"},
     {"id":"664243e990503cc729acced4","name":"Cable Single Arm Lateral Raise","part":"أكتاف جانبية","area":"أكتاف","tool":"lateral_raise","fit":"close","gear":"cable_low"},
@@ -198,13 +198,13 @@
     {"id":"664243e990503cc729acced6","name":"Seated DB Lateral Raise","part":"أكتاف جانبية","area":"أكتاف","tool":"lateral_raise","fit":"direct","gear":"seat_db"},
     {"id":"694d0f75145925ece954b125","name":"Seated Lateral Raise Machine","part":"أكتاف جانبية","area":"أكتاف","tool":"lateral_raise","fit":"close","gear":"lateral_machine"},
     {"id":"664243e990503cc729acced7","name":"Standing Dumbbell lateral raise","part":"أكتاف جانبية","area":"أكتاف","tool":"lateral_raise","fit":"direct","gear":"dumbbell"},
-    {"id":"664243e990503cc729accf05","name":"Barbell shrugs","part":"مثلثات","area":"أكتاف","tool":null,"fit":"none","gear":"barbell"},
-    {"id":"664243e990503cc729accf06","name":"Cable Shrugs","part":"مثلثات","area":"أكتاف","tool":null,"fit":"none","gear":"cable_low"},
-    {"id":"664243e990503cc729accf07","name":"Dumbbell shrugs","part":"مثلثات","area":"أكتاف","tool":null,"fit":"none","gear":"dumbbell"},
-    {"id":"6b0d56ac5bccc682ee2fc01e","name":"Gymleco Standing Machine Shrugs","part":"مثلثات","area":"أكتاف","tool":null,"fit":"none","gear":"shrug_machine"},
-    {"id":"6b0d56a6b8409216c76fa5d4","name":"Hammer Strength Machine Shrugs","part":"مثلثات","area":"أكتاف","tool":null,"fit":"none","gear":"shrug_machine"},
-    {"id":"6b0d56aa5bccc682ee2fc00e","name":"Seated Shrugs","part":"مثلثات","area":"أكتاف","tool":null,"fit":"none","gear":"seat_db"},
-    {"id":"664243e990503cc729accf08","name":"Smith Machine Shrugs","part":"مثلثات","area":"أكتاف","tool":null,"fit":"none","gear":"smith"},
+    {"id":"664243e990503cc729accf05","name":"Barbell shrugs","part":"مثلثات","area":"أكتاف","tool":"shrug","fit":"direct","gear":"barbell"},
+    {"id":"664243e990503cc729accf06","name":"Cable Shrugs","part":"مثلثات","area":"أكتاف","tool":"shrug","fit":"direct","gear":"cable_low"},
+    {"id":"664243e990503cc729accf07","name":"Dumbbell shrugs","part":"مثلثات","area":"أكتاف","tool":"shrug","fit":"direct","gear":"dumbbell"},
+    {"id":"6b0d56ac5bccc682ee2fc01e","name":"Gymleco Standing Machine Shrugs","part":"مثلثات","area":"أكتاف","tool":"shrug","fit":"direct","gear":"shrug_machine"},
+    {"id":"6b0d56a6b8409216c76fa5d4","name":"Hammer Strength Machine Shrugs","part":"مثلثات","area":"أكتاف","tool":"shrug","fit":"direct","gear":"shrug_machine"},
+    {"id":"6b0d56aa5bccc682ee2fc00e","name":"Seated Shrugs","part":"مثلثات","area":"أكتاف","tool":"shrug","fit":"direct","gear":"seat_db"},
+    {"id":"664243e990503cc729accf08","name":"Smith Machine Shrugs","part":"مثلثات","area":"أكتاف","tool":"shrug","fit":"direct","gear":"smith"},
     {"id":"6af757d1d448442b209ac5a1","name":"Cable Overhead Triceps Extension","part":"ترايسيبس","area":"ترايسبس","tool":"triceps_overhead","fit":"direct","gear":"cable_rope"},
     {"id":"664243e990503cc729acce9e","name":"Cable Rope Pushdown","part":"ترايسيبس","area":"ترايسبس","tool":"triceps_pushdown","fit":"direct","gear":"cable_rope"},
     {"id":"6af757d2d448442b209ac5b3","name":"Close Grip Triceps Pushdown","part":"ترايسيبس","area":"ترايسبس","tool":"triceps_pushdown","fit":"direct","gear":"cable_high"},
@@ -223,7 +223,7 @@
     {"id":"6af757d28ecf9f4881b552b7","name":"Single Arm Triceps Pushdown","part":"ترايسيبس","area":"ترايسبس","tool":"triceps_pushdown","fit":"close","gear":"cable_high"},
     {"id":"664243e990503cc729accea6","name":"Single Arm Tricept Extension","part":"ترايسيبس","area":"ترايسبس","tool":"triceps_overhead","fit":"close","gear":"cable_high"},
     {"id":"6af75daf8ecf9f4881b55702","name":"Straight Bar Triceps Pushdown","part":"ترايسيبس","area":"ترايسبس","tool":"triceps_pushdown","fit":"direct","gear":"cable_high"},
-    {"id":"664243e990503cc729accea7","name":"Tate Press","part":"ترايسيبس","area":"ترايسبس","tool":null,"fit":"none","gear":"bench_db"},
+    {"id":"664243e990503cc729accea7","name":"Tate Press","part":"ترايسيبس","area":"ترايسبس","tool":"bench_press","fit":"close","gear":"bench_db"},
     {"id":"664243e990503cc729accea8","name":"Tricep Dips","part":"ترايسيبس","area":"ترايسبس","tool":"dip","fit":"close","gear":"dips"},
     {"id":"6af757d08ecf9f4881b55294","name":"Triceps Cable Crossover","part":"ترايسيبس","area":"ترايسبس","tool":"triceps_pushdown","fit":"close","gear":"cable_two"},
     {"id":"6af757d2d448442b209ac5b0","name":"Triceps Extension Machine","part":"ترايسيبس","area":"ترايسبس","tool":"triceps_pushdown","fit":"close","gear":"tri_machine"},
@@ -234,21 +234,26 @@
     {"id":"6af757d1d448442b209ac59b","name":"Cybex Iso-Lateral Machine Incline Chest Press","part":"صدر علوي","area":"صدر","tool":"incline_press_machine","fit":"direct","gear":"incline_machine"},
     {"id":"664243e990503cc729acce7d","name":"Decline Push Ups","part":"صدر علوي","area":"صدر","tool":"pushup","fit":"close","gear":"pushup_down"},
     {"id":"664243e990503cc729acce7c","name":"Dumbbell Incline Bench Press","part":"صدر علوي","area":"صدر","tool":"incline_bench","fit":"direct","gear":"incline_db"},
-    {"id":"6af757d18ecf9f4881b552a5","name":"Gymleco Incline Machine Chest Fly","part":"صدر علوي","area":"صدر","tool":null,"fit":"none","gear":"incline_machine"},
+    {"id":"6af757d18ecf9f4881b552a5","name":"Gymleco Incline Machine Chest Fly","part":"صدر علوي","area":"صدر","tool":"chest_fly","fit":"direct","gear":"incline_machine"},
     {"id":"664243e990503cc729acce7e","name":"Incline Cable Chest Press","part":"صدر علوي","area":"صدر","tool":"incline_press_machine","fit":"close","gear":"cable_seat"},
-    {"id":"6af757d18ecf9f4881b552a2","name":"Incline Dumbbell Chest Fly","part":"صدر علوي","area":"صدر","tool":null,"fit":"none","gear":"incline_db"},
+    {"id":"6af757d18ecf9f4881b552a2","name":"Incline Dumbbell Chest Fly","part":"صدر علوي","area":"صدر","tool":"chest_fly","fit":"direct","gear":"incline_db"},
     {"id":"6af757d1d448442b209ac5a7","name":"Panatta Incline Chest Press","part":"صدر علوي","area":"صدر","tool":"incline_press_machine","fit":"direct","gear":"incline_machine"},
     {"id":"664243e990503cc729acce80","name":"Smith Machine Incline Bench Press","part":"صدر علوي","area":"صدر","tool":"incline_bench","fit":"direct","gear":"smith_incline"}
   ];
-  // Movements in the database that the original 21 definitions do not cover. Not yet checked on real videos, except ab_hip.
-  function add(id, group, view, primary, rest, eccFirst, rom) {
+  // Movements in the database that the original 21 definitions do not cover. tested as in exercises.js, from coach videos counted by eye (30/12/2026).
+  function add(id, group, view, primary, rest, eccFirst, rom, tested) {
     root.FormExercises.LIST.push({ id: id, group: group, name: id, view: view, primary: primary, rest: rest, eccFirst: eccFirst, secondary: null, driftName: '', driftTip: '',
-      criteria: ['rom', 'ecc'], limits: { rom: { full: rom[0], zero: rom[1] }, ecc: { full: 2, zero: 0.3 }, con: { full: 1, zero: 0.3 } }, tested: 'no', note: '' });
+      criteria: ['rom', 'ecc'], limits: { rom: { full: rom[0], zero: rom[1] }, ecc: { full: 2, zero: 0.3 }, con: { full: 1, zero: 0.3 } }, tested: tested || 'no', note: '' });
   }
-  add('ab_hip', 'البطن', 'side', 'hip', 'max', false, [60, 30]);
-  add('pullover', 'الظهر', 'side', 'shoulder', 'max', false, [80, 40]);
-  add('fly_down', 'الصدر', 'front', 'shoulder', 'max', false, [50, 25]);
-  add('dip', 'الترايسبس', 'side', 'elbow', 'max', true, [70, 35]);
-  add('press_down', 'الترايسبس', 'side', 'elbow', 'min', false, [70, 35]);
-  add('upright_row', 'الأكتاف', 'front', 'elbow', 'max', false, [70, 35]);
+  add('ab_hip', 'البطن', 'side', 'hip', 'max', false, [60, 30], 'yes');
+  add('pullover', 'الظهر', 'side', 'shoulder', 'max', false, [80, 40], 'yes');
+  add('fly_down', 'الصدر', 'front', 'shoulder', 'max', false, [50, 25], 'yes');
+  add('dip', 'الترايسبس', 'side', 'elbow', 'max', true, [70, 35], 'partial');
+  add('press_down', 'الترايسبس', 'side', 'elbow', 'min', false, [70, 35], 'partial');
+  add('upright_row', 'الأكتاف', 'front', 'elbow', 'max', false, [70, 35], 'yes');
+  // Read by the counter in their own way (count.js plan): shoulders to ears, heels up, hands together, wrist bend. The angle named here only says which joints must be in view.
+  add('shrug', 'المثلثات', 'front', 'shoulder', 'min', false, [60, 30], 'partial');
+  add('calf_raise', 'الأرجل', 'side', 'knee', 'min', false, [60, 30], 'partial');
+  add('chest_fly', 'الصدر', 'front', 'shoulder', 'max', false, [60, 30], 'partial');
+  add('wrist_curl', 'السواعد', 'side', 'elbow', 'max', false, [60, 30], 'partial');
 })(window);

@@ -6,7 +6,7 @@
    Settings and weights were fitted on one half of the labelled sets (Countix, MM-Fit) and checked on the other half. */
 (function (root) {
   'use strict';
-  var O = { hs: [0.25, 0.35, 0.45, 0.55], hw: [1, 1, 1, 0.3], pp: 4, cv: 4, am: 0.5, st: 1, co: 2, nb: 0.2, part: 0.35, minPer: 0.45, again: 0.7, deg: 45, len: 0.35, alt: 0, rise: 0.3, rise0: 0, fall: 0, gapf: 2.2, ampf: 0.55, ampo: 1.6, lev: 0.3, rest: 0.6, move: 0, beat: 1.8, edge: 0.4, levE: 0.55, ampE: 0.35, restE: 0.6, soft: 1.25, quick: 0, post: 0.4, postk: 3, vis: 0.5, long: 7, seen: 0.35, arms: 1, gape: 2.6, own: 1, half: 0.3 };
+  var O = { hs: [0.25, 0.35, 0.45, 0.55], hw: [1, 1, 1, 0.3], pp: 4, cv: 4, am: 0.5, st: 1, co: 2, nb: 0.2, part: 0.35, minPer: 0.45, again: 0.7, deg: 45, len: 0.35, alt: 0, rise: 0.3, rise0: 0, fall: 0, gapf: 2.2, ampf: 0.55, ampo: 1.6, lev: 0.3, rest: 0.6, move: 0, beat: 1.8, edge: 0.4, levE: 0.55, ampE: 0.35, restE: 0.6, soft: 1.25, quick: 0, post: 0.4, postk: 3, vis: 0.5, long: 7, seen: 0.35, arms: 1, gape: 2.6, own: 1, half: 0.45 };
   // How often each kind of reading gave the exact count on the labelled sets used for fitting (S = one side, M = mean of both sides,
   // X = the more bent side). The last four rows are for exercises without labelled sets of their own.
   var BASE = 0.35, PRIOR = {
@@ -45,6 +45,11 @@
   // Which readings an exercise has, and which way each one goes at the far end of a rep (+1 = grows, -1 = shrinks).
   function plan(ex) {
     var far = ex.rest === 'max' ? -1 : 1, id = ex.id, p = {};
+    // Movements that no joint angle of the four shows well: the shoulders rise to the ears, the heels rise, the hands come together, the wrist bends.
+    if (id === 'shrug') return { es: -1, shY: -1, shHip: 1 };
+    if (id === 'calf_raise') return { ank2: 1, ank3: 1, hl: 1, shY: -1, noseY: -1, hpY: -1, knY: -1 };
+    if (id === 'chest_fly') return { ww2: -1, ww3: -1, ee2: -1, ee3: -1 };
+    if (id === 'wrist_curl') return { wa2: -1, wa3: -1 };
     if (ex.primary === 'elbow') {
       p = { ea2: far, ea3: far, sw2: far, sw3: far, swy: far };
       if (OVER[id]) { delete p.swy; p.wy = 1; }
@@ -60,7 +65,7 @@
     else p = { ha2: -1, ha3: -1, sk2: -1, sk3: -1, shY: 1, noseY: 1, shA: -1 };
     return p;
   }
-  var SIDED = { ea2: 1, ea3: 1, sw2: 1, sw3: 1, swy: 1, sa2: 1, sa3: 1, ey: 1, wy: 1, wh3: 1, ka2: 1, ka3: 1, hd2: 1, hd3: 1, ha2: 1, ha3: 1, sk2: 1, sk3: 1 };
+  var SIDED = { ea2: 1, ea3: 1, sw2: 1, sw3: 1, swy: 1, sa2: 1, sa3: 1, ey: 1, wy: 1, wh3: 1, ka2: 1, ka3: 1, hd2: 1, hd3: 1, ha2: 1, ha3: 1, sk2: 1, sk3: 1, es: 1, ank2: 1, ank3: 1, hl: 1, wa2: 1, wa3: 1 };
 
   /* A covered hand or foot is often put in a wrong place with full confidence: the limb suddenly looks much shorter, then jumps back.
      Those frames are left out. A limb that only turns towards the camera shortens smoothly and stays in. */
@@ -104,6 +109,10 @@
         if (!lost && want.hd2 && V(hp, an) >= 0.3) { put('hd2' + c, dist(P(hp), P(an)) / U); put('hd3' + c, dist(W(hp), W(an)) * 2); }
         if (want.ha2 && V(sh, hp, kn) >= 0.3) { put('ha2' + c, angle(P(sh), P(hp), P(kn))); put('ha3' + c, angle(W(sh), W(hp), W(kn))); }
         if (want.sk2 && V(sh, kn) >= 0.3) { put('sk2' + c, dist(P(sh), P(kn)) / U); put('sk3' + c, dist(W(sh), W(kn)) * 2); }
+        if (want.es && V(sh, 7 + s) >= 0.35) put('es' + c, (m[sh].y - m[7 + s].y) / U);
+        if (want.ank2 && V(kn, an, 31 + s) >= 0.3) { put('ank2' + c, angle(P(kn), P(an), P(31 + s))); put('ank3' + c, angle(W(kn), W(an), W(31 + s))); }
+        if (want.hl && V(29 + s, 31 + s) >= 0.3) put('hl' + c, (m[31 + s].y - m[29 + s].y) / U);
+        if (want.wa2 && V(el, wr, 19 + s) >= 0.3) { put('wa2' + c, angle(P(el), P(wr), P(19 + s))); put('wa3' + c, angle(W(el), W(wr), W(19 + s))); }
       }
       got++; for (s = 0; s < 2; s++) if (V.apply(null, J.map(function (j) { return j + s; })) >= 0.5) hits[s]++;
       if (V(11, 12) >= 0.3) { S._at.X[i] = (m[11].x + m[12].x) / 2 / U; S._at.Y[i] = (m[11].y + m[12].y) / 2 / U; }
@@ -112,6 +121,9 @@
       if (want.shY && top) put('shY', sy / U);
       if (want.noseY && m[0].v >= 0.4) put('noseY', m[0].y / U);
       if (want.hpY && V(23, 24) >= 0.4) put('hpY', hy / U);
+      if (want.knY && V(25, 26) >= 0.4) put('knY', (m[25].y + m[26].y) / 2 / U);
+      if (want.ww2 && V(15, 16) >= 0.35) { put('ww2', dist(P(15), P(16)) / U); put('ww3', dist(W(15), W(16)) * 2); }
+      if (want.ee2 && V(13, 14) >= 0.35) { put('ee2', dist(P(13), P(14)) / U); put('ee3', dist(W(13), W(14)) * 2); }
       if (want.shA && Math.max(m[27].v, m[28].v) >= 0.2) { var g = Math.max(m[27].v >= 0.2 ? m[27].y : -1e9, m[28].v >= 0.2 ? m[28].y : -1e9); if (top) put('shA', (g - sy) / U); if (V(23, 24) >= 0.3) put('hpA', (g - hy) / U); }
       if (want.shHip && top) put('shHip', (hy - sy) / U);
       if (want.noseKnee && m[0].v >= 0.3 && Math.max(m[25].v, m[26].v) >= 0.3) put('noseKnee', dist(P(0), [(m[25].x + m[26].x) / 2, (m[25].y + m[26].y) / 2]) / U);
@@ -120,7 +132,7 @@
     return S;
   }
   // The joints that move in the exercise, left side.
-  function limbs(want) { return want.ea2 || want.wy ? [13, 15] : want.ka2 ? [25, 27] : [11, 25]; }
+  function limbs(want) { return want.ea2 || want.wy || want.wa2 ? [13, 15] : want.ka2 || want.ank2 ? [25, 27] : want.es || want.ww2 ? [11, 13] : [11, 25]; }
   function fill(a, gap) {
     var n = a.length, i = 0, j; while (i < n) {
       if (fin(a[i])) { i++; continue; } var s = i; while (i < n && !fin(a[i])) i++;
@@ -202,9 +214,9 @@
   }
   function kind(k) { return k.replace(/[LR]$/, 'S'); }
   function votes(S, keys, sign, ex, dt, o) {
-    // Arms that hang straight before a press, or sitting up before the first sit-up, look like the far end of a rep: there the first
+    // Arms that hang straight before a press, sitting up before the first sit-up, or the hands held together while lying down for a fly, look like the far end of a rep: there the first
     // rep must really be seen to rise.
-    var out = [], start = ex.id === 'ab_hip' || (ex.primary === 'elbow' && ex.rest === 'min') ? o.rise : o.rise0;
+    var out = [], start = ex.id === 'ab_hip' || ex.id === 'chest_fly' || (ex.primary === 'elbow' && ex.rest === 'min') ? o.rise : o.rise0;
     keys.forEach(function (k) {
       var a = S[k]; if (!a) return; var cov = 0, i, n = a.length; for (i = 0; i < n; i++) if (fin(a[i])) cov++; cov /= n; if (cov < 0.4) return;
       var s = (S._c = S._c || {})[k] || (S._c[k] = clean(a, dt)), sg = sign[k.replace(/[LRMX]$/, '')], t = s; if (sg < 0) { t = new Float64Array(n); for (i = 0; i < n; i++) t[i] = -s[i]; }
@@ -212,7 +224,7 @@
       o.hs.forEach(function (h, hi) {
         var P = peaks(t, r, h, dt, o, S._g, start, S._at, ex.id, o.arms ? (ex.primary === 'elbow' || ex.primary === 'shoulder') && ex.id !== 'pushup' && ex.id !== 'dip' : true, !!ex.eccFirst), d = [], i; for (i = 1; i < P.length; i++) d.push((P[i].b - P[i - 1].b) * dt);
         var m = pct(d, 0.5), cv = d.length > 1 ? Math.min(1, 1.5 * pct(d.map(function (x) { return Math.abs(x - m); }), 0.5) / m) : 0.3, am = P.map(function (p) { return Math.max(p.L, p.R); });
-        out.push({ k: k, h: hi, s: t, r: r, cov: cov, vis: see(S, k), beat: P.length ? pct(P.map(function (p) { return (p.c - p.a) * dt; }), 0.5) : 0, ang: /^(ea|sa|ka|ha)/.test(k), P: P, cv: cv, am: am.length ? 1 - pct(am, 0.2) / Math.max.apply(null, am) : 0 });
+        out.push({ k: k, h: hi, s: t, r: r, cov: cov, vis: see(S, k), beat: P.length ? pct(P.map(function (p) { return (p.c - p.a) * dt; }), 0.5) : 0, ang: /^(ea|sa|ka|ha|ank|wa)/.test(k), P: P, cv: cv, am: am.length ? 1 - pct(am, 0.2) / Math.max.apply(null, am) : 0 });
       });
     });
     return out;
@@ -270,6 +282,17 @@
     var o = {}, k; for (k in O) o[k] = O[k]; for (k in (opts || {})) o[k] = opts[k];
     if (o.own) frames = own(frames, dt); var sign = plan(ex), S = readings(frames, sign, dt), n = frames.length, all = Object.keys(sign), sided = all.filter(function (b) { return SIDED[b]; }), mid = all.filter(function (b) { return !SIDED[b]; });
     S._g = OVER[ex.id] ? over(frames) : null;
+    // On a pulldown machine the shoulders sink as the bar comes down; in a pull-up the whole body rises. Which one this video shows is
+    // read from the arm: the body's far end is taken where the arm's is, not half a rep later.
+    if (ex.id === 'lat_pulldown') {
+      var arm = (S._v.L >= S._v.R ? S.swyL || S.swyR : S.swyR || S.swyL), bk = ['shY', 'noseY'];
+      bk.forEach(function (key) {
+        var y = S[key]; if (!arm || !y) return; var mx = 0, my = 0, c = 0, xy = 0, xx = 0, yy = 0, j;
+        for (j = 0; j < n; j++) if (fin(arm[j]) && fin(y[j])) { mx += arm[j]; my += y[j]; c++; } if (c < 0.4 * n) return; mx /= c; my /= c;
+        for (j = 0; j < n; j++) if (fin(arm[j]) && fin(y[j])) { xy += (arm[j] - mx) * (y[j] - my); xx += (arm[j] - mx) * (arm[j] - mx); yy += (y[j] - my) * (y[j] - my); }
+        var co = xy / Math.sqrt(xx * yy); if (Math.abs(co) > 0.3) sign[key] = co > 0 ? -1 : 1;
+      });
+    }
     var arms = ex.primary === 'elbow' || ex.primary === 'shoulder', how = arms ? sides(S, sided, dt) : 'both', list = [], i;
     if (how === 'turns' && o.seen && Math.min(S._v.L, S._v.R) < o.seen) how = 'both';   // an arm that is hidden cannot be seen taking turns
     if (how === 'turns') {

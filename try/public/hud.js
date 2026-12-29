@@ -59,8 +59,9 @@
      rise above it by a tenth of the trunk's length (about 5 cm) for a quarter of a second. The camera cannot see the contact itself:
      someone who hovers for the whole set, or lifts by less than that, is not caught. A rise that never comes back down is the person
      sitting down or getting up, not a lift during the set. The limits are the author's choice. */
-  var SEAT = { chest_press_machine: 1, incline_press_machine: 1, bench_press: 1, incline_bench: 1, lat_pulldown: 1, seated_row: 1,
+  var SEAT = { chest_press_machine: 1, incline_press_machine: 1, bench_press: 1, incline_bench: 1, seated_row: 1,
     shoulder_press: 2, triceps_overhead: 2, lateral_raise: 2, front_raise: 2 },   // 2 = done seated or standing: looked at only when seated. Curls are left out: the arm pad hides the hips, and the guess was wrong on real clips.
+    // The lat pulldown is left out: its thigh pad hides the hip from the camera and holds the person down; three coach demos were flagged on most reps.
     // The leg machines (extension, curl, press) are left out too: the tracked hip point moves with the thighs there, and every rep of clean coach demos was flagged
     FEET_MOVE = { leg_extension: 1, leg_press: 1, leg_curl: 1 }, RISE = 0.1, HOLD = 0.25;
   function seat(res, list) {
