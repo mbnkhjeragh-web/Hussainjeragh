@@ -84,7 +84,7 @@
     return { known: true, up: up, reps: list.filter(function (r) { return !r.half && up.slice(r.a, r.b + 1).filter(Boolean).length >= need; }).map(function (r) { return r.n; }) };
   }
   function seatNote(x, count) {
-    if (!x.known) return ['#9aa1ad', 'ما قدرنا نشوف جلستك على المقعد'];
+    if (!x.known) return ['#9aa1ad', 'تعذّرت رؤية جلستك على المقعد'];
     var q = x.reps, m = q.length; if (!m) return [C.good, 'جلستك ثابتة على المقعد'];
     return [C.mid, 'ارتفعت عن المقعد في ' + (m === count && m > 1 ? 'كل التكرارات' : m > 3 ? m + ' من ' + count + ' تكرارات' : 'التكرار ' + q.join(' و'))];
   }
@@ -104,18 +104,18 @@
     var whole = list.filter(function (r) { return !r.half; }), usual = median(whole.slice(0, Math.max(1, Math.ceil(whole.length / 2))).map(function (r) { return r.time; })), fast = 0;
     list.forEach(function (r) { r.fast = !r.half && r.time < LEAST; if (r.fast) fast++; r.color = r.half ? '#d3d6dc' : r.fast ? C.mid : C.good; });
     // Two short lines under the main sentence: the speed, and whether the body stayed still (only where the exercise asks for it).
-    var notes = [fast ? [C.mid, 'سريع في ' + fast + ' من ' + list.length + '، خلّ التكرار فوق ثانيتين'] : [C.good, 'سرعتك صحيحة، كل تكرار فوق ثانيتين']];
+    var notes = [fast ? [C.mid, 'سريع في ' + fast + ' من ' + list.length + '، اجعل كل تكرار فوق ثانيتين'] : [C.good, 'سرعتك صحيحة، كل تكرار فوق ثانيتين']];
     if (res.ex.criteria.indexOf('sway') >= 0 && res.quality.validFrac >= .8) {
       var w = res.ex.limits.sway, sw = median(reps.map(function (r) { return r.sway; }).filter(isFinite));
       if (isFinite(sw)) notes.push(sw <= (w.full + w.zero) / 2 ? [C.good, 'جسمك ثابت'] : [C.mid, 'جسمك يتحرك، احرص على الثبات أكثر']);
     }
     var st = seat(res, list); if (st) notes.push(seatNote(st, list.length));
     var slow = whole.length && whole[whole.length - 1].time >= 1.15 * usual, say;
-    if (e.zone === null) say = e.why === 'few' ? ['التكرارات قليلة', 'صوّر 4 تكرارات أو أكثر', '#4b5563'] : ['الفيديو غير واضح', 'صوّر مرة ثانية من مكان أبعد', '#4b5563'];
-    else if (e.failed) say = ['آخر محاولة لم تكتمل', 'يعني وصلت إلى الفشل العضلي', '#dc2626'];
-    else if (e.zone >= 2) say = [slow ? 'آخر التكرارات أبطأ' : 'رفعك صار أبطأ في الآخر', e.zone === 3 ? 'يعني وصلت تقريبًا للفشل العضلي' : 'يعني اقتربت من الفشل العضلي', '#dc2626'];
-    else if (e.zone === 1) say = [slow ? 'آخر التكرارات أبطأ قليلًا' : 'رفعك صار أبطأ قليلًا', 'تقدر تكمّل تكرارين زيادة', '#b45309'];
-    else say = ['لم تتباطأ في رفعك', 'يعني ما زلت بعيدًا عن الفشل العضلي', '#15803d'];
+    if (e.zone === null) say = e.why === 'few' ? ['التكرارات قليلة', 'صوّر 4 تكرارات أو أكثر', '#4b5563'] : ['الفيديو غير واضح', 'صوّر مرة أخرى من مكان أبعد', '#4b5563'];
+    else if (e.failed) say = ['آخر محاولة لم تكتمل', 'أي أنك وصلت إلى الفشل العضلي', '#dc2626'];
+    else if (e.zone >= 2) say = [slow ? 'آخر التكرارات أبطأ' : 'أصبح رفعك أبطأ في النهاية', e.zone === 3 ? 'أي أنك وصلت تقريبًا إلى الفشل العضلي' : 'أي أنك اقتربت من الفشل العضلي', '#dc2626'];
+    else if (e.zone === 1) say = [slow ? 'آخر التكرارات أبطأ قليلًا' : 'أصبح رفعك أبطأ قليلًا', 'يمكنك إكمال تكرارين إضافيين', '#b45309'];
+    else say = ['لم تتباطأ في رفعك', 'أي أنك ما زلت بعيدًا عن الفشل العضلي', '#15803d'];
     var last = res.reps[res.reps.length - 1];
     return { reps: list, say: say, notes: notes, seat: st, up: st && st.up, end: last ? Math.max(last.i2e, list.length ? list[list.length - 1].b : 0) : Infinity, t: S, n: res.n };
   }

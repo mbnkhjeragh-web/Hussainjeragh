@@ -30,7 +30,7 @@
 </header>
 <div id="msg">أدخل رمز الدخول واضغط «تحميل».</div>
 <div class="wrap"><table id="tbl" hidden><thead><tr>
-  <th>التاريخ</th><th>التمرين</th><th>العدّ (احنا/هو)</th><th>السرعة لكل عدّة</th><th>المصدر</th><th>الفيديو</th>
+  <th>التاريخ</th><th>التمرين</th><th>العدد (نحن/هو)</th><th>زمن كل تكرار</th><th>المصدر</th><th>الفيديو</th>
 </tr></thead><tbody></tbody></table></div>
 <script>
 const $ = s => document.querySelector(s);
@@ -38,10 +38,10 @@ const api = (p) => 'api/' + p + (p.includes('?') ? '&' : '?') + 'pw=' + encodeUR
 if (location.hash.length > 1) $('#pw').value = decodeURIComponent(location.hash.slice(1));
 
 $('#load').onclick = async () => {
-  $('#msg').textContent = 'جاري التحميل…'; $('#tbl').hidden = true;
+  $('#msg').textContent = 'جارٍ التحميل…'; $('#tbl').hidden = true;
   let data;
-  try { const r = await fetch(api('admin')); if (!r.ok) throw new Error(r.status === 401 ? 'رمز غلط' : 'خطأ ' + r.status); data = await r.json(); }
-  catch (e) { $('#msg').textContent = 'ما قدرنا نحمّل: ' + e.message; return; }
+  try { const r = await fetch(api('admin')); if (!r.ok) throw new Error(r.status === 401 ? 'رمز خاطئ' : 'خطأ ' + r.status); data = await r.json(); }
+  catch (e) { $('#msg').textContent = 'تعذّر التحميل: ' + e.message; return; }
   const rows = data.rows || [];
   $('#count').textContent = rows.length + ' نتيجة · ' + rows.filter(r => r.video).length + ' فيديو';
   const tb = $('#tbl tbody'); tb.innerHTML = '';
@@ -57,25 +57,25 @@ $('#load').onclick = async () => {
       + '<td></td>';
     const cell = tr.lastElementChild;
     if (r.video && r.chunks) {
-      const a = document.createElement('a'); a.className = 'dl'; a.href = '#'; a.textContent = 'نزّل الفيديو';
+      const a = document.createElement('a'); a.className = 'dl'; a.href = '#'; a.textContent = 'تنزيل الفيديو';
       a.onclick = (e) => { e.preventDefault(); download(person, set, r.chunks, (r.name || r.exercise), a); };
       cell.appendChild(a);
     } else cell.innerHTML = '<span class="muted">—</span>';
     tb.appendChild(tr);
   }
-  $('#msg').textContent = rows.length ? '' : 'ما في نتائج بعد.';
+  $('#msg').textContent = rows.length ? '' : 'لا توجد نتائج بعد.';
   $('#tbl').hidden = !rows.length;
 };
 
 async function download(person, set, chunks, name, a) {
-  const old = a.textContent; a.textContent = 'ينزّل… 0%';
+  const old = a.textContent; a.textContent = 'جارٍ التنزيل… 0%';
   try {
     const parts = [];
     for (let i = 0; i < chunks; i++) {
       const r = await fetch(api('admin/chunk?person=' + encodeURIComponent(person) + '&set=' + encodeURIComponent(set) + '&i=' + i));
       if (!r.ok) throw new Error('chunk ' + i + ' ' + r.status);
       parts.push(await r.arrayBuffer());
-      a.textContent = 'ينزّل… ' + Math.floor(100 * (i + 1) / chunks) + '%';
+      a.textContent = 'جارٍ التنزيل… ' + Math.floor(100 * (i + 1) / chunks) + '%';
     }
     const url = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
     const d = document.createElement('a'); d.href = url; d.download = (String(name).replace(/[^\w\u0600-\u06FF-]+/g, '_') || 'video') + '-' + set.slice(0, 6) + '.mp4';

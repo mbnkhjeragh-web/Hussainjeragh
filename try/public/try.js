@@ -56,13 +56,13 @@
   // ---------- screens ----------
   function film(err) {
     window.Track.warm().catch(() => { });
-    show(`${err ? '<p class="oops" role="alert"></p>' : ''}<h1>حط فيديو مجموعتك</h1><section class="card film">
+    show(`${err ? '<p class="oops" role="alert"></p>' : ''}<h1>أضف فيديو مجموعتك</h1><section class="card film">
       <div class="shots"><figure class="yes"><img src="photos/film_ok.webp" alt="" width="480" height="640"><figcaption>كامل ومن الجنب</figcaption></figure><figure class="no"><img src="photos/film_bad.webp" alt="" width="480" height="640"><figcaption>قريب ومقصوص</figcaption></figure></div>
       <ul class="tips"><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="2"/><path d="M12 15v3M6 22l6-4 6 4"/></svg>ثبّت الهاتف</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6v12M21 6v12M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3"/></svg>بعيد 2-3 م</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6v12M21 6v12M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3"/></svg>بُعد 2-3 م</li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9V4l3 2M19 15v5l-3-2M5.5 7a8 8 0 0 1 14 4M18.5 17a8 8 0 0 1-14-4"/></svg><span><bdi dir="ltr">4+</bdi> تكرارات</span></li></ul>
       <button type="button" class="btn" id="go"><i class="cam"></i>صوّر أو اختر فيديو</button></section>
-      <p class="safe"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>نحفظ فيديوك بأمان معنا ولا نشاركه، وتقدر تحذفه</p>
+      <p class="safe"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>نحفظ فيديوك بأمان ولا نشاركه، ويمكنك حذفه</p>
       ${me.id ? '<button type="button" class="link" id="del">احذف بياناتي</button>' : ''}`);
     if (err) $('.oops').textContent = err; $('#go').onclick = () => $('#file').click(); if (me.id) $('#del').onclick = askForget;
   }
@@ -87,7 +87,7 @@
   setInterval(bar, 100);
   function failed(c) {
     console.error(c.err); const m = c.err.message; drop();
-    film(m === 'video' ? 'ما قدرنا نفتح الفيديو. جرّب فيديو ثاني.' : m === 'long' ? 'الفيديو طويل. خلّه أقل من دقيقتين.' : m === 'load' ? 'ما قدرنا نحمّل أداة التحليل. تأكد من الإنترنت وجرّب مرة ثانية.' : 'وقف التحليل. جرّب مرة ثانية أو فيديو أقصر.');
+    film(m === 'video' ? 'تعذّر فتح الفيديو. جرّب فيديو آخر.' : m === 'long' ? 'الفيديو طويل. اجعله أقل من دقيقتين.' : m === 'load' ? 'تعذّر تحميل أداة التحليل. تأكد من الإنترنت وحاول مرة أخرى.' : 'توقف التحليل. حاول مرة أخرى أو اختر فيديو أقصر.');
   }
   // A small still of the chosen video, so that it is plain that it arrived. Without one the tick alone is shown.
   function still(c) {
@@ -103,11 +103,12 @@
   }
   const row = x => `<button type="button" class="exc" data-ex="${esc(x.id)}">${GEAR.html(x)}<b dir="ltr">${esc(x.name)}</b><small>${esc(x.part)}${x.fit === 'none' ? ' · بدون تحليل' : x.fit === 'close' ? ' · تقريبي' : ''}</small></button>`;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const many = n => n + (n > 2 && n < 11 ? ' تمارين' : ' تمرينًا');
   function pick() {
-    show(`<div class="got"><span class="thumb"></span><div><b id="pn">جاري التحميل</b><span class="run"><progress id="bar" max="100"></progress></span></div><strong id="pc" dir="ltr">1%</strong></div><h1>اختر تمرينك</h1>
-      <input type="search" id="find" placeholder="ابحث بالعربي أو الإنجليزي" aria-label="ابحث عن التمرين" autocomplete="off"><div id="list"></div><button type="button" class="link" id="other">غيّر الفيديو</button>`);
-    const list = $('#list'), home = () => { list.innerHTML = `<div class="grid">${AREAS.map(a => `<button type="button" data-area="${a}"><img src="photos/${FACE[a]}.webp" alt="" width="320" height="320">${a}<small>${LIB.filter(x => x.area === a).length} تمرين</small></button>`).join('')}</div>`; };
-    const rows = (l, title) => { list.innerHTML = (title ? `<div class="arearow"><h2>${title}</h2><button type="button" data-home>كل العضلات</button></div>` : '') + (l.length ? `<div class="exs">${l.map(row).join('')}</div>` : '<p class="note" style="text-align:center;padding:16px 0">ما لقينا هالتمرين. جرّب اسم ثاني أو اختر العضلة.</p>'); };
+    show(`<div class="got"><span class="thumb"></span><div><b id="pn">جارٍ التحميل</b><span class="run"><progress id="bar" max="100"></progress></span></div><strong id="pc" dir="ltr">1%</strong></div><h1>اختر تمرينك</h1>
+      <input type="search" id="find" placeholder="ابحث بالعربية أو الإنجليزية" aria-label="ابحث عن التمرين" autocomplete="off"><div id="list"></div><button type="button" class="link" id="other">غيّر الفيديو</button>`);
+    const list = $('#list'), home = () => { list.innerHTML = `<div class="grid">${AREAS.map(a => `<button type="button" data-area="${a}"><img src="photos/${FACE[a]}.webp" alt="" width="320" height="320">${a}<small>${many(LIB.filter(x => x.area === a).length)}</small></button>`).join('')}</div>`; };
+    const rows = (l, title) => { list.innerHTML = (title ? `<div class="arearow"><h2>${title}</h2><button type="button" data-home>كل العضلات</button></div>` : '') + (l.length ? `<div class="exs">${l.map(row).join('')}</div>` : '<p class="note" style="text-align:center;padding:16px 0">لم نجد هذا التمرين. جرّب اسمًا آخر أو اختر العضلة.</p>'); };
     home(); still(clip); bar(); $('#other').onclick = () => { drop(); film(); };
     $('#find').oninput = e => { const q = e.target.value.trim(); q ? rows(search(q).slice(0, 30)) : home(); };
     list.onclick = e => {
@@ -119,7 +120,7 @@
   async function choose(x) {
     const c = clip, mine = ++token; if (!c) return film();
     if (x.tool && !c.out && !c.err) {
-      show(`<section class="card load"><h1>جاري التحميل</h1><strong id="pc" dir="ltr">1%</strong><span class="run"><progress id="bar" max="100"></progress></span><p>انتظر، لا تسكّر الصفحة</p></section><button type="button" class="link" id="stop">غيّر التمرين</button>`);
+      show(`<section class="card load"><h1>جارٍ التحميل</h1><strong id="pc" dir="ltr">1%</strong><span class="run"><progress id="bar" max="100"></progress></span><p>انتظر، ولا تغلق الصفحة</p></section><button type="button" class="link" id="stop">غيّر التمرين</button>`);
       $('#stop').onclick = () => { token++; pick(); }; bar(); await c.done; if (mine !== token || clip !== c) return; bar(); if (!c.err) await new Promise(r => setTimeout(r, 400)); if (mine !== token || clip !== c) return;
     }
     if (x.tool && c.err) return failed(c);
@@ -128,17 +129,16 @@
     cur = { x, clip: c, file: c.file, url: c.url, meta: c.out && c.out.meta, n: res && res.n, f, res, hud: f && f.reps ? window.FormHud.model(res) : null, actual: null }; result();
   }
   const NEAR = ['بعيد', 'متوسط', 'قريب', 'وصلت'];
-  const reps = n => n === 1 ? 'تكرار واحد' : n === 2 ? 'تكرارين' : n <= 10 ? n + ' تكرارات' : n + ' تكرار';
-  const word = c => c.f ? window.Advice.advise(c.f, c.actual || c.f.reps, 6, 12) : { tone: 'none', title: 'هالتمرين ما نحلله للحين', next: 'جرّب تمرين ثاني.' };
+  const word = c => c.f ? window.Advice.advise(c.f, c.actual || c.f.reps, 6, 12) : { tone: 'none', title: 'هذا التمرين غير متاح للتحليل بعد', next: 'جرّب تمرينًا آخر.' };
   // The three numbers: how many, how long one took, how close to failure.
   function tiles(c) {
-    const f = c.f, n = c.actual || f.reps, sure = f.clear || f.told, slow = f.avg >= 2, t = f.avg !== null, z = !sure || Math.abs(n - f.reps) > 1 && !(f.each && Math.abs(n - f.reps / 2) <= 1) ? null : f.zone, each = f.each && n === f.reps && f.each[0] === f.each[1] ? f.each[0] + ' لكل ذراع' : f.one && n === f.reps ? 'ذراع وحدة' : !sure ? 'تقريبًا' : '';
+    const f = c.f, n = c.actual || f.reps, sure = f.clear || f.told, slow = f.avg >= 2, t = f.avg !== null, z = !sure || Math.abs(n - f.reps) > 1 && !(f.each && Math.abs(n - f.reps / 2) <= 1) ? null : f.zone, each = f.each && n === f.reps && f.each[0] === f.each[1] ? f.each[0] + ' لكل ذراع' : f.one && n === f.reps ? 'ذراع واحدة' : !sure ? 'تقريبًا' : '';
     return `<div class="tiles"><div><small>التكرارات</small><b>${n}</b><span>${each || '&nbsp;'}</span></div>
       <div class="${!t ? 'none' : slow ? 'good' : 'mid'}"><small>مدة التكرار</small>${t ? `<b>${f.avg.toFixed(1)}<i>ث</i></b>` : '<b class="t">غير معروفة</b>'}<span>${!t ? '&nbsp;' : f.fast ? f.fast === f.reps ? 'كلها سريعة' : f.fast + ' سريعة' : 'سرعة صحيحة'}</span></div>
       <div class="${z === null ? 'none' : z >= 2 ? 'good' : 'mid'}"><small>قرب الفشل</small><b class="t">${z === null ? 'غير معروف' : NEAR[z]}</b><span class="meter" aria-hidden="true">${[0, 1, 2, 3].map(k => `<i${z !== null && k <= z ? ' class="on"' : ''}></i>`).join('')}</span></div></div>`;
   }
   // The time of every rep as a bar: bars that grow towards the end mean that the muscle is getting close to failure.
-  const GROWS = ['وقتك ثابت، يعني بعيد عن الفشل', 'وقتك بدأ يزيد، يعني بديت تتعب', 'وقتك يزيد، يعني قربت من الفشل', 'وقتك زاد وايد، وصلت للفشل تقريبًا'];
+  const GROWS = ['وقتك ثابت، أي أنك بعيد عن الفشل', 'بدأ وقتك يزداد، أي أنك بدأت تتعب', 'وقتك يزداد، أي أنك اقتربت من الفشل', 'زاد وقتك كثيرًا، وصلت إلى الفشل تقريبًا'];
   function bars(c) {
     const f = c.f, n = f.reps, z = f.zone; if (z === null || !(f.clear || f.told) || (c.actual && c.actual !== n) || f.each || n < 4 || n > 20) return '';
     const top = Math.max(...f.times.filter((t, i) => !f.cut[i])), hot = z ? n - 3 : n;
@@ -146,7 +146,7 @@
   }
   function verdict(c) {
     const a = word(c), s = $('#say'); s.className = 'card say ' + a.tone;
-    s.innerHTML = `<h1>${a.title}</h1><p>${a.next}</p>${c.f && c.f.reps ? tiles(c) + bars(c) + '<button type="button" class="fix" id="fix">العدد مو صحيح؟</button>' : ''}`;
+    s.innerHTML = `<h1>${a.title}</h1><p>${a.next}</p>${c.f && c.f.reps ? tiles(c) + bars(c) + '<button type="button" class="fix" id="fix">العدد غير صحيح؟</button>' : ''}`;
     if ($('#fix')) $('#fix').onclick = () => correct(c); return a;
   }
   function result() {
@@ -154,28 +154,28 @@
     show(`<div class="chosen">${GEAR.html(c.x)}<span dir="ltr">${esc(c.x.name)}</span><button type="button" id="change">غيّر التمرين</button></div>
       <section id="say"></section>${got ? '<div class="player"></div>' : ''}
       <p class="saved" id="saved" hidden></p>
-      <button type="button" class="btn" id="again">صوّر مجموعة ثانية</button>${c.f ? `<p class="note" style="text-align:center">النتيجة تقريبية، والمرجع مدربك</p>` : ''}`);
+      <button type="button" class="btn" id="again">صوّر مجموعة أخرى</button>${c.f ? `<p class="note" style="text-align:center">النتيجة تقريبية، والمرجع مدربك</p>` : ''}`);
     say(verdict(c).title); $('#again').onclick = () => { drop(); film(); }; $('#change').onclick = () => { cur = null; pick(); };
     if (got) player(c); store(c); keepVideo(c);
   }
   // Only for the person who sees that the count is wrong: nobody is asked about it.
   function correct(c) {
     let n = c.actual || c.f.reps; const b = $('#fix');
-    b.outerHTML = `<div class="count" id="fixer"><span>العدد الصحيح</span><div><button type="button" id="dn" aria-label="نقّص تكرار">−</button><output>${n}</output><button type="button" id="up" aria-label="زيد تكرار">+</button></div><button type="button" class="btn" id="ok">حفظ</button></div>`;
+    b.outerHTML = `<div class="count" id="fixer"><span>العدد الصحيح</span><div><button type="button" id="dn" aria-label="إنقاص تكرار">−</button><output>${n}</output><button type="button" id="up" aria-label="زيادة تكرار">+</button></div><button type="button" class="btn" id="ok">حفظ</button></div>`;
     const step = d => { n = Math.max(1, Math.min(99, n + d)); $('#fixer output').textContent = n; }; $('#up').onclick = () => step(1); $('#dn').onclick = () => step(-1);
-    $('#ok').onclick = () => { c.actual = n; c.f.told = true; verdict(c); store(c); say('انحفظ العدد: ' + n); };
+    $('#ok').onclick = () => { c.actual = n; c.f.told = true; verdict(c); store(c); say('حُفظ العدد: ' + n); };
   }
   // The video is saved to Factive right after the result. The person was told at the start and can delete it, so nothing is asked here.
   async function keepVideo(c) {
     const k = c.clip; if (k.saved || c.file.size > 90 * 1024 * 1024) return; k.saved = true;
     const line = () => $('#saved'), upd = (t, done) => { const e = line(); if (e && cur && cur.clip === k) { e.hidden = false; e.textContent = (done ? '\u2713 ' : '') + t; e.classList.toggle('on', !!done); } };
-    if (window.NO_SAVE) return upd('\u0641\u064a\u062f\u064a\u0648\u0643 \u0645\u062d\u0641\u0648\u0638 \u0628\u0623\u0645\u0627\u0646 \u0645\u0639\u0646\u0627', true);
+    if (window.NO_SAVE) return upd('فيديوك محفوظ بأمان معنا', true);
     try {
-      upd('\u0646\u062d\u0641\u0638 \u0641\u064a\u062f\u064a\u0648\u0643\u2026');
+      upd('جارٍ حفظ الفيديو…');
       const set = await (k.saving || store(c)).catch(() => store(c));
-      const res = await send(c.file, set, p => upd('\u0646\u062d\u0641\u0638 \u0641\u064a\u062f\u064a\u0648\u0643\u2026 ' + p + '%'));
+      const res = await send(c.file, set, p => upd('جارٍ حفظ الفيديو… ' + p + '%'));
       if (!res.ok && res.status !== 409) throw new Error('video ' + res.status);
-      upd('\u0641\u064a\u062f\u064a\u0648\u0643 \u0645\u062d\u0641\u0648\u0638 \u0628\u0623\u0645\u0627\u0646 \u0645\u0639\u0646\u0627', true);
+      upd('فيديوك محفوظ بأمان معنا', true);
     } catch (e) { console.error(e); k.saved = false; const e2 = line(); if (e2) e2.hidden = true; }
   }
   function send(file, set, show) {
@@ -187,13 +187,13 @@
     });
   }
   function askForget() {
-    show(`<h1>نحذف بياناتك؟</h1><p class="lead">تنحذف نتائجك وفيديوهاتك من عندنا.</p><div class="two"><button type="button" class="btn" id="yesDel">إي، احذفها</button><button type="button" class="btn soft" id="noDel">لا</button></div><p class="err" id="err" role="alert"></p>`);
+    show(`<h1>هل تريد حذف بياناتك؟</h1><p class="lead">ستُحذف نتائجك وفيديوهاتك من عندنا.</p><div class="two"><button type="button" class="btn" id="yesDel">نعم، احذفها</button><button type="button" class="btn soft" id="noDel">لا</button></div><p class="err" id="err" role="alert"></p>`);
     $('#noDel').onclick = () => film(); $('#yesDel').onclick = forget;
   }
   async function forget() {
     const b = $('#yesDel'); b.disabled = true;
-    try { if (signing) await signing.catch(() => { }); if (me.id) await post('delete', { id: me.id, key: me.key }).catch(e => { if (e.status !== 401) throw e; }); me = {}; try { localStorage.removeItem(KEY); } catch { } film(); say('انحذفت بياناتك.'); }
-    catch (e) { console.error(e); b.disabled = false; $('#err').textContent = 'ما قدرنا نحذفها الحين. تأكد من الإنترنت وجرّب مرة ثانية.'; }
+    try { if (signing) await signing.catch(() => { }); if (me.id) await post('delete', { id: me.id, key: me.key }).catch(e => { if (e.status !== 401) throw e; }); me = {}; try { localStorage.removeItem(KEY); } catch { } film(); say('حُذفت بياناتك.'); }
+    catch (e) { console.error(e); b.disabled = false; $('#err').textContent = 'تعذّر الحذف الآن. تأكد من الإنترنت وحاول مرة أخرى.'; }
   }
   function player(c) {
     const p = $('.player'), W = c.meta.width, H = c.meta.height; p.style.cssText = `aspect-ratio:${W}/${H};width:min(100%,calc(${FRAMED ? '460px' : '50vh'}*${W / H}))`;

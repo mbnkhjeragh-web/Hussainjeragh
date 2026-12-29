@@ -17,24 +17,24 @@
     // Arms taking turns: the weight is judged by the repetitions of one arm, whichever way the person counts them.
     var half = f.each ? f.reps / 2 : null, own = half !== null && Math.abs(reps - half) <= 1, per = half === null || own ? reps : Math.round(reps / 2);
     var a = { tone: 'good', title: '', next: '', coach: false, why: '' }, zone = Math.abs(reps - f.reps) > 1 && !own ? null : f.zone, hard = zone !== null && zone >= 2, off = f.seat ? f.seat.length : 0;
-    if (!f.reps) return { tone: 'none', title: 'ما قدرنا نحسب التكرارات', next: 'صوّر مرة ثانية ' + (f.view || 'من الجنب') + '، وجسمك كامل.', coach: false, why: 'الفيديو غير واضح' };
+    if (!f.reps) return { tone: 'none', title: 'تعذّر عدّ التكرارات', next: 'صوّر مرة أخرى ' + (f.view || 'من الجنب') + '، مع إظهار جسمك كاملًا.', coach: false, why: 'الفيديو غير واضح' };
     // An unsure count is no ground for advice about the weight.
-    if (!f.clear && reps === f.reps && !f.told) return { tone: 'none', title: 'العدد تقريبي', next: 'المرة الجاية صوّر ' + (f.view || 'من الجنب') + '، وجسمك كامل.', coach: true, why: 'التصوير مو واضح كفاية' };
-    if (off >= 2) { a.tone = 'bad'; a.title = 'ثبّت جلستك على المقعد'; a.next = 'نفس الوزن أو أخف شوي، وخلّ ظهرك وجلستك ثابتين.'; a.why = 'ارتفع عن المقعد في ' + off + ' تكرارات'; a.coach = true; }
-    else if (f.fast >= Math.max(2, f.reps / 3)) { a.tone = 'mid'; a.title = 'تمهّل أكثر'; a.next = 'نفس الوزن، وخذ ثانيتين أو أكثر في كل تكرار.'; a.why = 'سريع في ' + f.fast + ' من ' + f.reps; }
-    else if (zone === null) { a.tone = 'none'; a.title = 'سرعتك ممتازة'; a.next = per < 4 ? 'صوّر المجموعة كاملة عشان نعرف قربك من الفشل العضلي.' : 'كمّل بنفس الوزن.'; }
-    else if (hard && per < lo) { a.tone = 'mid'; a.title = 'الوزن ثقيل عليك'; a.next = 'نزّل الوزن شوي لين توصل ' + lo + ' تكرارات على الأقل.'; }
-    else if (hard && per >= hi) { a.title = 'ممتاز، جاهز لوزن أعلى'; a.next = 'زيد الوزن شوي في المجموعة الجاية.'; }
-    else if (hard) { a.title = 'مجموعة ممتازة'; a.next = 'كمّل بنفس الوزن، وحاول تزيد تكرار.'; }
-    else if (per >= hi) { a.tone = 'mid'; a.title = 'الوزن خفيف عليك'; a.next = 'زيد الوزن في المجموعة الجاية.'; }
-    else { a.tone = 'mid'; a.title = 'تقدر تعطي أكثر'; a.next = 'نفس الوزن، وكمّل لين يصير الرفع بطيء وصعب.'; }
-    if (!f.clear) { a.coach = true; a.why = a.why || 'التصوير مو واضح كفاية'; }
+    if (!f.clear && reps === f.reps && !f.told) return { tone: 'none', title: 'العدد تقريبي', next: 'في المرة القادمة صوّر ' + (f.view || 'من الجنب') + '، مع إظهار جسمك كاملًا.', coach: true, why: 'التصوير غير واضح بما يكفي' };
+    if (off >= 2) { a.tone = 'bad'; a.title = 'ثبّت جلستك على المقعد'; a.next = 'استخدم الوزن نفسه أو أخف قليلًا، وحافظ على ثبات ظهرك وجلستك.'; a.why = 'ارتفع عن المقعد في ' + off + ' تكرارات'; a.coach = true; }
+    else if (f.fast >= Math.max(2, f.reps / 3)) { a.tone = 'mid'; a.title = 'تمهّل أكثر'; a.next = 'استخدم الوزن نفسه، وخذ ثانيتين أو أكثر في كل تكرار.'; a.why = 'سريع في ' + f.fast + ' من ' + f.reps; }
+    else if (zone === null) { a.tone = 'none'; a.title = 'سرعتك ممتازة'; a.next = per < 4 ? 'صوّر المجموعة كاملة لنعرف قربك من الفشل العضلي.' : 'استمر بالوزن نفسه.'; }
+    else if (hard && per < lo) { a.tone = 'mid'; a.title = 'الوزن ثقيل عليك'; a.next = 'خفّف الوزن قليلًا حتى تصل إلى ' + lo + ' تكرارات على الأقل.'; }
+    else if (hard && per >= hi) { a.title = 'ممتاز، أنت جاهز لوزن أعلى'; a.next = 'زِد الوزن قليلًا في المجموعة القادمة.'; }
+    else if (hard) { a.title = 'مجموعة ممتازة'; a.next = 'استمر بالوزن نفسه، وحاول زيادة تكرار.'; }
+    else if (per >= hi) { a.tone = 'mid'; a.title = 'الوزن خفيف عليك'; a.next = 'زِد الوزن في المجموعة القادمة.'; }
+    else { a.tone = 'mid'; a.title = 'يمكنك بذل جهد أكبر'; a.next = 'استخدم الوزن نفسه، واستمر حتى يصبح الرفع بطيئًا وصعبًا.'; }
+    if (!f.clear) { a.coach = true; a.why = a.why || 'التصوير غير واضح بما يكفي'; }
     return a;
   }
   // A first draft for the coach, to send as it is or to change.
   function draft(q) {
-    if (q.reason === 'pain') return 'وقّف هالتمرين اليوم. وين مكان الألم بالضبط، ومتى يطلع لك؟';
-    if (q.reason === 'ask') return 'شفت المجموعة. ' + q.next;
+    if (q.reason === 'pain') return 'أوقف هذا التمرين اليوم. أين مكان الألم بالضبط، ومتى تشعر به؟';
+    if (q.reason === 'ask') return 'شاهدت المجموعة. ' + q.next;
     return (q.title ? q.title + '. ' : '') + q.next;
   }
   window.Advice = { facts: facts, advise: advise, draft: draft };
