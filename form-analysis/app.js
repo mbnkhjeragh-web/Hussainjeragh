@@ -137,7 +137,8 @@
   // ---------- analysis run ----------
   function toLm(out, W, Hh) {
     var raw = out.landmarks && out.landmarks[0]; if (!raw) return null;
-    var lm = new Array(33); for (var k = 0; k < 33; k++) lm[k] = { x: raw[k].x * W, y: raw[k].y * Hh, v: raw[k].visibility === undefined ? 1 : raw[k].visibility };
+    var deep = out.worldLandmarks && out.worldLandmarks[0];   // in metres, with depth: the count does not depend on the camera angle
+    var lm = new Array(33); for (var k = 0; k < 33; k++) { lm[k] = { x: raw[k].x * W, y: raw[k].y * Hh, v: raw[k].visibility === undefined ? 1 : raw[k].visibility }; if (deep) lm[k].w = [deep[k].x, deep[k].y, deep[k].z]; }
     return lm;
   }
 

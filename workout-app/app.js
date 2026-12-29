@@ -87,7 +87,7 @@
   function finish(url, frames, meta) {
     window.FormApp.state.frames = frames;
     const res = window.FormAnalysis.analyze({ frames, dt: meta.dt, width: meta.width, height: meta.height }, EX.byId(DAY[job.e].tool), {}), f = A.facts(res), id = 'c' + Date.now();
-    clips[id] = { url, meta, n: res.n, hud: f.reps ? window.FormHud.model(res) : null };
+    clips[id] = { url, meta, n: res.n, res, frames, hud: f.reps ? window.FormHud.model(res) : null };
     draft = { id, e: job.e, s: job.s, f, reps: f.reps, a: A.advise(f, f.reps, LO, HI) }; job = null; go('done'); $('#live').textContent = 'وصل الرد: ' + draft.a.title;
   }
   function problem(text, site) { const e = job ? job.e : 0; job = null; go('film-' + (e + 1)); setTimeout(() => { const p = $('#err'); if (p) { p.textContent = text; p.style.color = 'var(--bad)'; if (site) p.insertAdjacentHTML('afterend', '<a class="btn" style="margin-top:12px" target="_blank" rel="noopener" href="https://form-check.samprep.workers.dev/app/">افتح موقع التحليل</a>'); } }, 60); }
@@ -112,7 +112,7 @@
       p.innerHTML = '<video playsinline muted preload="auto"></video><canvas></canvas><button type="button" class="play" aria-label="شغّل الفيديو"></button>';
       const v = $('video', p), cv = $('canvas', p), g = cv.getContext('2d'), b = $('.play', p); v.src = c.url;
       const k = Math.min(1, 900 / W) * (W < 700 ? 1.5 : 1); cv.width = W * k; cv.height = H * k; let last = -1;
-      const paint = () => { if (!p.isConnected) return; requestAnimationFrame(paint); const i = v.ended ? c.n - 1 : Math.min(c.n - 1, Math.floor(v.currentTime / c.meta.dt)); if (i === last) return; last = i; g.clearRect(0, 0, cv.width, cv.height); window.FormHud.paint(g, cv.width, cv.height, i, c.hud); };
+      const paint = () => { if (!p.isConnected) return; requestAnimationFrame(paint); const i = v.ended ? c.n - 1 : Math.min(c.n - 1, Math.floor(v.currentTime / c.meta.dt)); if (i === last) return; last = i; g.clearRect(0, 0, cv.width, cv.height); window.FormApp.state.frames = c.frames; window.FormHud.body(g, cv.width / W, i, c.res); window.FormHud.paint(g, cv.width, cv.height, i, c.hud); };
       const btn = () => { b.hidden = !v.paused; }; ['play', 'pause', 'ended'].forEach(n => v.addEventListener(n, btn));
       p.onclick = () => { if (v.paused) { const r = v.play(); if (r) r.catch(() => { }); } else v.pause(); };
       (document.fonts ? document.fonts.load('700 20px "Readex Pro"') : Promise.resolve()).finally(paint);

@@ -41,7 +41,9 @@
   root.FactiveGear = {
     LIST: Object.keys(D),
     svg: k => `<svg class="gear" viewBox="0 0 64 64" aria-hidden="true">${D[k] || ''}</svg>`,
-    // the photo when there is one, else the drawing
-    html: x => x.photo ? `<img class="gear" src="photos/${encodeURIComponent(x.photo)}" alt="" loading="lazy" width="64" height="64">` : root.FactiveGear.svg(x.gear)
+    // The exercise's own photo when it has one, else the picture of its kind of equipment. The drawing is shown only if the picture fails to load.
+    html: x => `<img class="gear" data-gear="${x.gear}" src="photos/${encodeURIComponent(x.photo || x.gear + '.webp')}" alt="" loading="lazy" width="320" height="320">`
   };
+  // error events of images do not bubble, so they are caught on the way down
+  if (root.document) root.document.addEventListener('error', e => { const g = e.target.dataset && e.target.dataset.gear; if (g) e.target.outerHTML = root.FactiveGear.svg(g); }, true);
 })(window);

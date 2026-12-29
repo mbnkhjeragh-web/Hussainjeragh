@@ -5,6 +5,7 @@
   const OWN = ['ab_hip', 'pullover', 'fly_down', 'dip', 'press_down', 'upright_row'];   // no drawn figure for these yet
   const $ = s => document.querySelector(s), EX = window.FormExercises, MV = Object.assign({ has: id => !!EX.byId(id) && !OWN.includes(id) }, window.FormMoves), KEY = 'factive-try';
   const LIB = window.FactiveLibrary, GEAR = window.FactiveGear, AREAS = ['صدر', 'ظهر', 'أكتاف', 'بايسبس وسواعد', 'ترايسبس', 'أرجل', 'أرداف', 'بطن'];
+  const FACE = { 'صدر': 'bench_bar', 'ظهر': 'pulldown', 'أكتاف': 'shoulder_machine', 'بايسبس وسواعد': 'ezbar', 'ترايسبس': 'cable_rope', 'أرجل': 'leg_press', 'أرداف': 'hip_machine', 'بطن': 'ab_machine' };
   // The database is in English; people also type the Arabic names.
   const WORDS = [['سكوات|القرفصاء', 'squat'], ['بنش|بنج', 'bench'], ['ضغط ارضي|بوش ?اب', 'push up'], ['عقله|بول ?اب', 'pull'], ['ديدليفت|رفعه مميته', 'deadlift'], ['لانج|طعن', 'lunge'], ['هيب ?ثرست', 'hip thrust'], ['ليق ?برس|ليج ?برس', 'leg press'], ['ليق ?كيرل|ليج ?كيرل', 'leg curl'], ['اكستنشن|تمديد', 'extension'], ['بايسبس|باي', 'curl'], ['ترايسبس|تراي', 'tricep'], ['رفرفه|رفع جانبي', 'lateral raise'], ['رفع امامي', 'front raise'], ['كتف|اكتاف', 'shoulder'], ['سحب|لات', 'pulldown'], ['تجديف|رو', 'row'], ['بلانك', 'plank'], ['ديبس|متوازي', 'dip'], ['ترابيس|شراق', 'shrug'], ['بطات|سمانه|كاف', 'calf'], ['تفتيح|فلاي', 'fly'], ['كرنش|طحن', 'crunch'], ['دمبل', 'dumbbell'], ['بار', 'bar'], ['كيبل', 'cable'], ['سميث', 'smith'], ['جهاز', 'machine'], ['صدر', 'chest']];
   const plain = t => t.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[-’']/g, ' ').replace(/\s+/g, ' ').trim();
@@ -87,17 +88,15 @@
     console.error(c.err); const m = c.err.message; drop();
     film(m === 'video' ? 'ما قدرنا نفتح الفيديو. جرّب فيديو ثاني.' : m === 'long' ? 'الفيديو طويل. خلّه أقل من دقيقتين.' : m === 'load' ? 'ما قدرنا نحمّل أداة التحليل. تأكد من الإنترنت وجرّب مرة ثانية.' : 'وقف التحليل. جرّب مرة ثانية أو فيديو أقصر.');
   }
-  const row = x => `<button type="button" class="pickrow" data-ex="${esc(x.id)}">${GEAR.html(x)}<span><b dir="ltr">${esc(x.name)}</b><small>${esc(x.part)}${x.fit === 'none' ? ' · بدون تحليل' : x.fit === 'close' ? ' · تحليل تقريبي' : ''}</small></span></button>`;
+  const row = x => `<button type="button" class="exc" data-ex="${esc(x.id)}">${GEAR.html(x)}<b dir="ltr">${esc(x.name)}</b><small>${esc(x.part)}${x.fit === 'none' ? ' · بدون تحليل' : x.fit === 'close' ? ' · تقريبي' : ''}</small></button>`;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function pick() {
     show(`<h1>شنو التمرين؟</h1><progress id="bar" max="1"></progress><p class="note" id="pn" style="text-align:center">نحلّل الفيديو. خلّ الصفحة مفتوحة.</p>
       <input type="search" id="find" placeholder="ابحث بالعربي أو الإنجليزي" aria-label="ابحث عن التمرين" autocomplete="off"><div id="list"></div><button type="button" class="link" id="other">غيّر الفيديو</button>`);
-    const list = $('#list'), home = () => { list.innerHTML = `<div class="grid">${AREAS.map(a => `<button type="button" data-area="${a}">${a}<small>${LIB.filter(x => x.area === a).length} تمرين</small></button>`).join('')}</div>`; };
-    const rows = (l, title) => { list.innerHTML = (title ? `<div class="arearow"><h2>${title}</h2><button type="button" data-home>كل العضلات</button></div>` : '') + (l.length ? l.map(row).join('') : '<p class="note" style="text-align:center;padding:16px 0">ما لقينا هالتمرين. جرّب اسم ثاني أو اختر العضلة.</p>'); };
+    const list = $('#list'), home = () => { list.innerHTML = `<div class="grid">${AREAS.map(a => `<button type="button" data-area="${a}"><img src="photos/${FACE[a]}.webp" alt="" width="320" height="320">${a}<small>${LIB.filter(x => x.area === a).length} تمرين</small></button>`).join('')}</div>`; };
+    const rows = (l, title) => { list.innerHTML = (title ? `<div class="arearow"><h2>${title}</h2><button type="button" data-home>كل العضلات</button></div>` : '') + (l.length ? `<div class="exs">${l.map(row).join('')}</div>` : '<p class="note" style="text-align:center;padding:16px 0">ما لقينا هالتمرين. جرّب اسم ثاني أو اختر العضلة.</p>'); };
     home(); bar(); $('#other').onclick = () => { drop(); film(); };
     $('#find').oninput = e => { const q = e.target.value.trim(); q ? rows(search(q).slice(0, 30)) : home(); };
-    // a photo that does not load gives way to the drawing
-    list.addEventListener('error', e => { const b = e.target.closest('[data-ex]'); if (b) e.target.outerHTML = GEAR.svg(LIB.find(x => x.id === b.dataset.ex).gear); }, true);
     list.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.area) { $('#find').value = ''; rows(LIB.filter(x => x.area === b.dataset.area).sort((p, q) => RANK[p.fit] - RANK[q.fit]), b.dataset.area); }
@@ -113,25 +112,40 @@
     if (x.tool && c.err) return failed(c);
     let f = null, res = null;
     if (x.tool) { const o = c.out; window.FormApp.state.frames = o.frames; res = window.FormAnalysis.analyze({ frames: o.frames, dt: o.meta.dt, width: o.meta.width, height: o.meta.height }, EX.byId(x.tool), {}); f = window.Advice.facts(res); }
-    cur = { x, file: c.file, url: c.url, meta: c.out && c.out.meta, n: res && res.n, f, hud: f && f.reps ? window.FormHud.model(res) : null, actual: f ? f.reps : 0 }; result();
+    cur = { x, file: c.file, url: c.url, meta: c.out && c.out.meta, n: res && res.n, f, res, hud: f && f.reps ? window.FormHud.model(res) : null, actual: f ? f.reps : 0 }; result();
+  }
+  const NEAR = ['بعيد', 'متوسط', 'قريب', 'وصلت'];
+  const reps = n => n === 1 ? 'تكرار واحد' : n === 2 ? 'تكرارين' : n <= 10 ? n + ' تكرارات' : n + ' تكرار';
+  const word = c => c.f ? window.Advice.advise(c.f, c.actual || c.f.reps, 6, 12) : { tone: 'none', title: 'هالتمرين ما نحلله بالفيديو للحين', next: 'حركته ما تبين زين للكاميرا. عطنا العدد والفيديو، وبيساعدنا نضيفه.' };
+  // The three numbers: how many, how long one took, how close to failure.
+  function tiles(c) {
+    const f = c.f, n = c.actual || f.reps, slow = f.avg >= 2, t = f.avg !== null, z = Math.abs(n - f.reps) > 1 && !(f.each && Math.abs(n - f.reps / 2) <= 1) ? null : f.zone, each = f.each && n === f.reps && f.each[0] === f.each[1] ? f.each[0] + ' لكل ذراع' : f.one && n === f.reps ? 'ذراع وحدة' : '';
+    return `<div class="tiles"><div><small>التكرارات</small><b>${n}</b><span>${each || '&nbsp;'}</span></div>
+      <div class="${!t ? 'none' : slow ? 'good' : 'mid'}"><small>مدة التكرار</small>${t ? `<b>${f.avg.toFixed(1)}<i>ث</i></b>` : '<b class="t">غير معروفة</b>'}<span>${!t ? '&nbsp;' : f.fast ? f.fast === f.reps ? 'كلها سريعة' : f.fast + ' سريعة' : 'سرعة صحيحة'}</span></div>
+      <div class="${z === null ? 'none' : z >= 2 ? 'good' : 'mid'}"><small>قرب الفشل</small><b class="t">${z === null ? 'غير معروف' : NEAR[z]}</b><span class="meter" aria-hidden="true">${[0, 1, 2, 3].map(k => `<i${z !== null && k <= z ? ' class="on"' : ''}></i>`).join('')}</span></div></div>`;
+  }
+  function verdict(c) {
+    const a = word(c), s = $('#say'); s.className = 'card say ' + a.tone;
+    s.innerHTML = `<h1>${a.title}</h1><p>${a.next}</p>${c.f && c.f.reps && (c.f.clear || c.f.told) ? tiles(c) : ''}`; return a;
   }
   function result() {
-    const c = cur, got = c.f && c.f.reps, a = c.f ? window.Advice.advise(c.f, c.f.reps, 6, 12) : { tone: 'none', title: 'هالتمرين ما نحلله بالفيديو للحين', next: 'حركته ما تبين زين للكاميرا. عطنا العدد والفيديو، وبيساعدنا نضيفه.' };
-    show(`<section class="card say ${a.tone}"><h1 style="color:var(--c);margin:0">${a.title}</h1><p>${a.next}</p></section>${got ? '<div class="player"></div>' : ''}<section class="card ask" id="ask"></section>
-      <div class="chosen">${GEAR.html(c.x)}<span dir="ltr">${esc(c.x.name)}</span><button type="button" id="change">غيّر التمرين</button></div>
+    const c = cur, got = c.f && c.f.reps;
+    show(`<div class="chosen">${GEAR.html(c.x)}<span dir="ltr">${esc(c.x.name)}</span><button type="button" id="change">غيّر التمرين</button></div>
+      <section id="say"></section>${got ? '<div class="player"></div>' : ''}<section class="card ask" id="ask"></section>
       <button type="button" class="btn ${got ? 'line' : ''}" id="again">صوّر مجموعة ثانية</button>${c.f ? `<p class="note" style="text-align:center">${c.x.fit === 'close' ? 'تحليل هالتمرين تقريبي للحين.' : 'نتيجة تقريبية من الفيديو.'} ما تغني عن المدرب.</p>` : ''}`);
-    say(a.title); $('#again').onclick = () => { drop(); film(); }; $('#change').onclick = () => { cur = null; pick(); };
-    if (got) { player(c); askCount(c); } else askActual(c);
+    say(verdict(c).title); $('#again').onclick = () => { drop(); film(); }; $('#change').onclick = () => { cur = null; pick(); };
+    if (got) { player(c); c.f.clear ? askCount(c) : askActual(c); } else askActual(c);
   }
+  // The person's own number settles the count, and the advice follows it.
+  function settle(c, n) { c.actual = n; if (c.f && c.f.reps) { c.f.told = true; verdict(c); } confirm(c); }
   function askCount(c) {
-    // When the arms take turns only one of them is followed.
-    const n = c.f.reps, each = /alternating/i.test(c.x.name) && c.x.tool !== 'lunge';
-    $('#ask').innerHTML = `<h2>حسبنا لك ${n === 1 ? 'تكرار واحد' : n === 2 ? 'تكرارين' : n <= 10 ? n + ' تكرارات' : n + ' تكرار'}${each ? ' لكل ذراع' : ''}. صحيح؟</h2><div class="two"><button type="button" class="btn" id="yes">إي، صحيح</button><button type="button" class="btn soft" id="no">لا</button></div>`;
-    $('#yes').onclick = () => { c.actual = n; confirm(c); }; $('#no').onclick = () => askActual(c);
+    const n = c.f.reps;
+    $('#ask').innerHTML = `<h2>حسبنا لك ${reps(n)}${c.f.one ? ' بذراع وحدة' : c.f.each && c.f.each[0] === c.f.each[1] ? ` (${c.f.each[0]} لكل ذراع)` : c.f.each ? ' بالذراعين' : ''}. صحيح؟</h2><div class="two"><button type="button" class="btn" id="yes">إي، صحيح</button><button type="button" class="btn soft" id="no">لا</button></div>`;
+    $('#yes').onclick = () => settle(c, n); $('#no').onclick = () => askActual(c);
   }
   function askActual(c) {
     $('#ask').innerHTML = `<h2>كم سويت؟</h2><div class="count"><span>عدد التكرارات</span><div><button type="button" id="up" aria-label="زيد تكرار">+</button><output>${c.actual}</output><button type="button" id="dn" aria-label="نقّص تكرار">−</button></div></div><button type="button" class="btn" id="ok">تم</button>`;
-    const ok = $('#ok'), step = d => { c.actual = Math.max(0, Math.min(99, c.actual + d)); $('#ask output').textContent = c.actual; ok.disabled = !c.actual; }; step(0); $('#up').onclick = () => step(1); $('#dn').onclick = () => step(-1); ok.onclick = () => confirm(c);
+    const ok = $('#ok'), step = d => { c.actual = Math.max(0, Math.min(99, c.actual + d)); $('#ask output').textContent = c.actual; ok.disabled = !c.actual; }; step(0); $('#up').onclick = () => step(1); $('#dn').onclick = () => step(-1); ok.onclick = () => settle(c, c.actual);
   }
   function confirm(c) {
     c.saved = saveSet(c); c.saved.catch(e => console.error(e));
@@ -161,7 +175,7 @@
     const p = $('.player'), W = c.meta.width, H = c.meta.height; p.style.cssText = `aspect-ratio:${W}/${H};width:min(100%,calc(${FRAMED ? '460px' : '50vh'}*${W / H}))`;
     p.innerHTML = '<video playsinline muted preload="auto"></video><canvas></canvas><button type="button" class="play" aria-label="شغّل الفيديو"></button>';
     const v = p.querySelector('video'), cv = p.querySelector('canvas'), g = cv.getContext('2d'), b = p.querySelector('.play'), k = Math.min(1, 900 / W) * (W < 700 ? 1.5 : 1); v.src = c.url; cv.width = W * k; cv.height = H * k; let last = -1;
-    const paint = () => { if (!p.isConnected) return; requestAnimationFrame(paint); const i = v.ended ? c.n - 1 : Math.min(c.n - 1, Math.floor(v.currentTime / c.meta.dt)); if (i === last) return; last = i; g.clearRect(0, 0, cv.width, cv.height); window.FormHud.paint(g, cv.width, cv.height, i, c.hud); };
+    const paint = () => { if (!p.isConnected) return; requestAnimationFrame(paint); const i = v.ended ? c.n - 1 : Math.min(c.n - 1, Math.floor(v.currentTime / c.meta.dt)); if (i === last) return; last = i; g.clearRect(0, 0, cv.width, cv.height); window.FormHud.body(g, cv.width / W, i, c.res); window.FormHud.paint(g, cv.width, cv.height, i, c.hud); };
     ['play', 'pause', 'ended'].forEach(n => v.addEventListener(n, () => { b.hidden = !v.paused; }));
     p.onclick = () => { if (v.paused) v.play().catch(() => { }); else v.pause(); };
     (document.fonts ? document.fonts.load('700 20px "Readex Pro"') : Promise.resolve()).finally(() => { paint(); v.play().catch(() => { }); });

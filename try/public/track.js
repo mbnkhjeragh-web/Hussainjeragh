@@ -43,7 +43,8 @@
   // ---------- one video ----------
   function toLm(out, W, H) {
     var raw = out.landmarks && out.landmarks[0]; if (!raw) return null;
-    return raw.map(function (p) { return { x: p.x * W, y: p.y * H, v: p.visibility === undefined ? 1 : p.visibility }; });
+    var deep = out.worldLandmarks && out.worldLandmarks[0];   // the same joints in metres, with depth: the count does not depend on the camera angle
+    return raw.map(function (p, i) { var o = { x: p.x * W, y: p.y * H, v: p.visibility === undefined ? 1 : p.visibility }, d = deep && deep[i]; if (d) o.w = [d.x, d.y, d.z]; return o; });
   }
   // The video's own frame rate, from a short muted playback; 30 is enough for the maths, so faster video is read at 30.
   async function detectFps(v) {

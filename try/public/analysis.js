@@ -26,6 +26,9 @@
     edge: 0.05         // point A and point B are read where the first and last 5% of the path are crossed
   };
 
+  // Share of the votes from which a count is called sure or fairly sure (checked on sets that were not used for fitting).
+  var SURE = { high: 0.8, medium: 0.5, near: 0.8 };
+
   function merge(a, b) {
     var out = {}, k;
     for (k in a) out[k] = (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) ? merge(a[k], {}) : a[k];
@@ -184,10 +187,11 @@
      rest = where the main angle sits between reps (max = joint open). eccFirst = the rep starts with the lowering. */
   function analyze(input, ex, userOpts) {
     var o = merge(ENGINE, userOpts), frames = input.frames, dt = input.dt, n = frames.length, i, k;
-    var pj = ANGLE_JOINTS[ex.primary];
+    var pj = ANGLE_JOINTS[ex.primary], FC = o.count === false ? null : (root.FormCount || (typeof require === 'function' ? require('./count.js') : null)), K = FC && FC.count(frames, dt, ex);
+    var ks = K && K.sides !== 'turns' ? { L: 'left', R: 'right' }[K.key.slice(-1)] : null;   // the side the count was read from
     var stats = { left: sideStats(frames, 'left', pj, o.minVis), right: sideStats(frames, 'right', pj, o.minVis) };
     var side = (userOpts && (userOpts.side === 'left' || userOpts.side === 'right')) ? userOpts.side
-      : (stats.left.score >= stats.right.score ? 'left' : 'right');
+      : ks ? ks : (stats.left.score >= stats.right.score ? 'left' : 'right');
     var J = SIDE[side];
 
     // Joints this exercise needs. A frame is used only when all of them are seen clearly.
@@ -297,16 +301,38 @@
     // If the clip turned out to rest at the other end, the first half of each rep is the other phase.
     var eccFirst = rest === ex.rest ? !!ex.eccFirst : !ex.eccFirst;
 
-    var w = Math.max(1, Math.round(0.05 / dt)), vel = new Float64Array(n);
+    /* The voted count (count.js) decides which movements are reps; everything below measures those. Its reading is turned so that the
+       rest position is a maximum, and a reading that is a distance is stretched to 90 "degrees" for the set's usual rep. */
+    if (K) {
+      var turned = function (z) {
+        var am = pct(z.p.map(function (x) { return Math.max(x.L, x.R); }), 0.5), f = z.ang ? 1 : 90 / am, y = new Float64Array(n); for (var m = 0; m < n; m++) y[m] = -z.s[m] * f; return y;
+      }, src = {};
+      if (K.sides === 'turns') ['left', 'right'].forEach(function (sd) { var p = K.reps.filter(function (x) { return x.side === sd; }); if (p.length) src[sd] = turned({ p: p, s: p[0].s, ang: p[0].ang }); });
+      else src.one = turned({ p: K.reps, s: K.s, ang: K.ang });
+      reps = K.reps.map(function (x, k) {
+        var half = (k === 0 && x.L < 0.7 * x.R && x.a <= 3) || (k === K.reps.length - 1 && x.R < 0.7 * x.L && x.c >= n - 4);   // cut off by the video: counted, but its time is unknown
+        return { a: x.a, b: x.b, c: x.c, half: half, arm: x.side || null, own: src[x.side || 'one'] };
+      });
+      // One more try after the last rep that did not get there: kept as a partial, it tells of failure.
+      if (src.one) {
+        var last = reps[reps.length - 1], amp = pct(reps.map(function (x) { return src.one[x.a] - src.one[x.b]; }), 0.5), more = repsFrom(src.one, 0.2 * amp).filter(function (x) { return x.a >= last.c - 2; })[0];
+        if (more && (more.b - last.b) * dt < 8) { more.own = src.one; more.arm = null; more.after = true; reps.push(more); }
+      }
+      s = src.one || src[Object.keys(src)[0]]; rest = ex.rest; eccFirst = !!ex.eccFirst;
+    }
+    function speeds(s) { var vel = new Float64Array(n);
     for (i = 0; i < n; i++) {
       var i1 = Math.max(0, i - w), i2 = Math.min(n - 1, i + w);
       vel[i] = (fin(s[i1]) && fin(s[i2]) && i2 > i1) ? (s[i2] - s[i1]) / ((i2 - i1) * dt) : NaN;
-    }
+    } return vel; }
+    var w = Math.max(1, Math.round(0.05 / dt)), vel = speeds(s);
+    var kept = [];
+    reps.forEach(function (Q) { if (!Q.own) Q.own = s; var f = kept.filter(function (z) { return z.s === Q.own; })[0]; if (!f) kept.push(f = { s: Q.own, v: Q.own === s ? vel : speeds(Q.own) }); Q.vel = f.v; });
     /* One phase, from turning point st to turning point en. The clock starts where the first 5% of the path is crossed and
        stops where the last 5% begins, read between frames, so waiting at either end is never counted as moving.
        A joint that creeps while resting is cut off by the speed check, which only applies near the two ends: a slow
        "sticking point" in the middle of a hard rep stays inside the rep. */
-    function moving(st, en) {
+    function moving(st, en, s, vel) {
       var p0 = s[st], d = s[en] - p0, pk = 0, j, mid = -1, u = function (k) { return (s[k] - p0) / d; };
       for (j = st; j <= en; j++) { if (Math.abs(vel[j]) > pk) pk = Math.abs(vel[j]); if (mid < 0 && u(j) >= 0.5) mid = j; }
       var avg = 0; if (mid < 0) mid = (st + en) >> 1;
@@ -332,12 +358,12 @@
       return { s: i0, e: i1, thr: Math.max(o.speedMin, o.speedFrac * pk), time: (f1 - f0) * dt, f0: f0, f1: f1, core: core, burst: pk / avg };
     }
     reps.forEach(function (Q) {
-      var m1 = moving(Q.a, Q.b), m2 = moving(Q.b, Q.c);
+      var m1 = moving(Q.a, Q.b, Q.own, Q.vel), m2 = moving(Q.b, Q.c, Q.own, Q.vel);
       Q.i1s = m1.s; Q.i1e = m1.e; Q.i2s = m2.s; Q.i2e = m2.e; Q.thr = m1.thr; Q.m1 = m1; Q.m2 = m2;
     });
     var wrist = T.wr || null;
     for (var r = 0; r < reps.length; r++) {
-      var R = reps[r], j, nx = reps[r + 1], end, cut = false;
+      var R = reps[r], j, nx = reps[r + 1], end, cut = false, vel = R.vel;
       if (nx && nx.a === R.c) end = nx.i1s;
       else {
         end = R.i2e; for (j = R.i2e + 1; j < n && fin(vel[j]) && Math.abs(vel[j]) < R.thr; j++) end = j;
@@ -346,12 +372,12 @@
       var t1 = R.m1.time, t2 = R.m2.time, mc = eccFirst ? R.m2 : R.m1, me = eccFirst ? R.m1 : R.m2;
       R.n = r + 1; R.include = true; R.iEnd = end; R.eccFirst = eccFirst;
       R.tStart = t[R.i1s]; R.tEnd = t[end];
-      R.startAng = P[R.a]; R.turnAng = P[R.b]; R.rom = Math.abs(P[R.a] - P[R.b]);
+      R.startAng = P[R.a]; R.turnAng = P[R.b]; R.rom = Math.abs(R.own[R.a] - R.own[R.b]);
       R.con = eccFirst ? t2 : t1; R.ecc = eccFirst ? t1 : t2;
       R.peak = Math.max(0, R.m2.f0 - R.m1.f1) * dt; R.speed = R.rom / Math.max(dt, R.con); R.core = mc.core; R.burst = me.burst; R.btm = (end - R.i2e) * dt; R.cut = cut;
       R.drift = S2 ? rangeOf(S2, R.i1s, R.i2e) : NaN; R.sway = rangeOf(lean, R.i1s, R.i2e);
       var cs = eccFirst ? R.i2s : R.i1s, ce = eccFirst ? R.i2e : R.i1e;
-      R.degSpeed = R.con > 0 ? Math.abs(P[ce] - P[cs]) / R.con : NaN;
+      R.degSpeed = R.con > 0 ? Math.abs(R.own[ce] - R.own[cs]) / R.con : NaN;
       R.cmSpeed = null;
       if (cmPerPx && wrist && R.con > 0) {
         var dist = 0; for (j = cs + 1; j <= ce; j++) dist += Math.sqrt(Math.pow(wrist.x[j] - wrist.x[j - 1], 2) + Math.pow(wrist.y[j] - wrist.y[j - 1], 2));
@@ -360,6 +386,8 @@
       scoreRep(R, ex);
     }
 
+    if (K) reps.forEach(function (x) { x.partial = !!x.after; x.blip = false; x.include = !x.partial; delete x.own; delete x.vel; });
+    else {
     // A movement far shorter than the set's typical rep (e.g. picking up the bar) is marked partial and left out by default.
     // Nobody lifts and returns a weight in under half a second: such a "rep" is the tracker's point jumping. The same goes
     // for one that lasts under a third of the set's typical rep.
@@ -380,6 +408,7 @@
     if (reps.length >= 4) {
       var f = reps[0], later = reps.slice(1), rest1 = later.slice(0, -1).map(function (x) { return x.btm; });
       if (f.rom > 1.2 * Math.max.apply(null, later.map(function (x) { return x.rom; })) && f.btm > 0.8 && f.btm > 2 * pct(rest1, 0.5)) { f.partial = true; f.include = false; }
+    }
     }
 
     // Foreshortening: a limb moving in the camera's plane keeps its length on screen. If one of the two segments of the
@@ -412,6 +441,11 @@
     q.level = (q.validFrac < 0.8 || q.viewBad || q.shortFrac > 0.2 || !reps.length) ? 'low'
       : (q.validFrac >= 0.95 && q.viewOk && q.visMean >= 0.8 && q.shortFrac <= 0.05) ? 'high' : 'medium';
 
+    // With a vote, the vote says how sure the count is. The camera angle no longer decides, because depth and body distances are read too.
+    if (K) {
+      q.sure = K.share; q.near = K.near; q.sides = K.sides; q.each = K.each || null; q.key = K.key;
+      q.level = K.share >= SURE.high ? 'high' : K.share >= SURE.medium && K.near >= SURE.near ? 'medium' : 'low';
+    }
     return { side: side, sideStats: stats, facing: facing, dt: dt, n: n, H: H, cmPerPx: cmPerPx, opts: o, ex: ex, rest: rest,
       series: { t: t, primary: P, secondary: S2, lean: lean, s: s, T: T }, joints: J, reps: reps, quality: q };
   }
@@ -477,7 +511,7 @@
      Legs reach failure at a smaller speed loss than arms and chest, hence two sets of cut-offs. The cut-offs are approximate. */
   var ZONES = { upper: [0.20, 0.35, 0.50], lower: [0.15, 0.28, 0.42] };
   function effort(res) {
-    var rs = res.reps.filter(function (r) { return r.include; }), m = rs.length, out = { zone: null, loss: NaN, why: '', sure: 'low', failed: false };
+    var rs = res.reps.filter(function (r) { return r.include && !r.half; }), m = rs.length, out = { zone: null, loss: NaN, why: '', sure: 'low', failed: false };
     if (m < 4) { out.why = 'few'; return out; }
     if (res.quality.level === 'low') { out.why = 'video'; return out; }
     var v = rs.map(function (r) { return r.speed; }), top = 0, i;

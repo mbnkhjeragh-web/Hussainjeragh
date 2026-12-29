@@ -10,7 +10,7 @@
   // A slanted camera spoils the angles, not the clock: when the joints are seen well, the slowing down is still read.
   function effort(res) {
     var q = res.quality, r = res;
-    if (q.level === 'low' && q.validFrac >= 0.8) { r = Object.assign({}, res); r.quality = Object.assign({}, q, { level: 'medium' }); }
+    if (q.sure === undefined && q.level === 'low' && q.validFrac >= 0.8) { r = Object.assign({}, res); r.quality = Object.assign({}, q, { level: 'medium' }); }
     return window.FormAnalysis.effort(r);
   }
   function median(a) { var b = a.slice().sort(function (x, y) { return x - y; }); return b.length ? b[Math.floor((b.length - 1) / 2)] : NaN; }
@@ -21,7 +21,7 @@
      average. Other exercises, and reps where the hand is lost, keep the engine's own times. */
   function clock(res, reps) {
     var frames = window.FormApp.state.frames, own = reps.map(function (r) { return { a: r.i1s, b: r.i2e }; });
-    if (['elbow', 'shoulder'].indexOf(res.ex.primary) < 0 || !frames || frames.length !== res.n || !reps.length) return own;
+    if (['elbow', 'shoulder'].indexOf(res.ex.primary) < 0 || res.quality.sides === 'turns' || !frames || frames.length !== res.n || !reps.length) return own;
     var S = res.joints.sh, E = res.side === 'left' ? 15 : 16, n = res.n, i, X = [], Y = [];
     for (i = 0; i < n; i++) { var lm = frames[i].lm, ok = lm && lm[E].v >= .5 && lm[S].v >= .5; X.push(ok ? lm[E].x - lm[S].x : NaN); Y.push(ok ? lm[E].y - lm[S].y : NaN); }
     X = clean(X, 3); Y = clean(Y, 3);
@@ -77,9 +77,9 @@
   // Everything the drawing needs, worked out once per analysis.
   function model(res) {
     var e = effort(res), S = res.series.t, reps = res.reps.filter(function (r) { return r.include; }), ck = clock(res, reps);
-    var list = reps.map(function (r, k) { return { n: k + 1, a: ck[k].a, b: ck[k].b, time: one(S[ck[k].b] - S[ck[k].a]) }; });
-    var usual = median(list.slice(0, Math.max(1, Math.ceil(list.length / 2))).map(function (r) { return r.time; })), fast = 0;
-    list.forEach(function (r) { r.fast = r.time < LEAST; if (r.fast) fast++; r.color = r.fast ? C.mid : C.good; });
+    var list = reps.map(function (r, k) { return { n: k + 1, a: ck[k].a, b: ck[k].b, half: !!r.half, time: one(S[ck[k].b] - S[ck[k].a]) }; });
+    var whole = list.filter(function (r) { return !r.half; }), usual = median(whole.slice(0, Math.max(1, Math.ceil(whole.length / 2))).map(function (r) { return r.time; })), fast = 0;
+    list.forEach(function (r) { r.fast = !r.half && r.time < LEAST; if (r.fast) fast++; r.color = r.half ? '#d3d6dc' : r.fast ? C.mid : C.good; });
     // Two short lines under the main sentence: the speed, and whether the body stayed still (only where the exercise asks for it).
     var notes = [fast ? [C.mid, 'سريع في ' + fast + ' من ' + list.length + '، خلّ التكرار فوق ثانيتين'] : [C.good, 'سرعتك صحيحة، كل تكرار فوق ثانيتين']];
     if (res.ex.criteria.indexOf('sway') >= 0 && res.quality.validFrac >= .8) {
@@ -87,7 +87,7 @@
       if (isFinite(sw)) notes.push(sw <= (w.full + w.zero) / 2 ? [C.good, 'جسمك ثابت'] : [C.mid, 'جسمك يتحرك، احرص على الثبات أكثر']);
     }
     var st = seat(res, list); if (st) notes.push(seatNote(st, list.length));
-    var slow = list.length && list[list.length - 1].time >= 1.15 * usual, say;
+    var slow = whole.length && whole[whole.length - 1].time >= 1.15 * usual, say;
     if (e.zone === null) say = e.why === 'few' ? ['التكرارات قليلة', 'صوّر 4 تكرارات أو أكثر', '#4b5563'] : ['الفيديو غير واضح', 'صوّر مرة ثانية من مكان أبعد', '#4b5563'];
     else if (e.failed) say = ['آخر محاولة لم تكتمل', 'يعني وصلت إلى الفشل العضلي', '#dc2626'];
     else if (e.zone >= 2) say = [slow ? 'آخر التكرارات أبطأ' : 'رفعك صار أبطأ في الآخر', e.zone === 3 ? 'يعني وصلت تقريبًا للفشل العضلي' : 'يعني اقتربت من الفشل العضلي', '#dc2626'];
@@ -102,6 +102,24 @@
     g.font = weight + ' ' + size + 'px ' + FONT;
     if (maxW) { var w = g.measureText(s).width; if (w > maxW) g.font = weight + ' ' + size * maxW / w + 'px ' + FONT; }
     g.fillStyle = color; g.direction = 'rtl'; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(s, x, y);
+  }
+
+  // The tracked body: thin white lines, with the limbs that do the work in red. k = canvas pixels per video pixel.
+  var LINES = [[11, 12], [11, 23], [12, 24], [23, 24], [11, 13], [13, 15], [12, 14], [14, 16], [23, 25], [25, 27], [24, 26], [26, 28]],
+    WORK = { elbow: [11, 13, 15, 12, 14, 16], shoulder: [23, 11, 13, 24, 12, 14], knee: [23, 25, 27, 24, 26, 28], hip: [11, 23, 25, 12, 24, 26] };
+  function body(g, k, i, res) {
+    var frames = window.FormApp.state.frames, n = frames.length, P = {}, on = WORK[res.ex.primary], u = g.canvas.width / 100;
+    function at(j) {
+      if (j in P) return P[j]; var x = 0, y = 0, c = 0;
+      for (var q = Math.max(0, i - 1); q <= Math.min(n - 1, i + 1); q++) { var m = frames[q].lm; if (m && m[j].v >= .5) { x += m[j].x; y += m[j].y; c++; } }
+      return P[j] = c > 1 ? [x / c * k, y / c * k] : null;
+    }
+    g.lineCap = 'round';
+    [0, 1].forEach(function (work) { LINES.forEach(function (l) {
+      var a = at(l[0]), b = at(l[1]), w = on.indexOf(l[0]) >= 0 && on.indexOf(l[1]) >= 0 && Math.abs(l[0] - l[1]) !== 1; if (!a || !b || w !== !!work) return;
+      g.strokeStyle = w ? '#ff4d45' : 'rgba(255,255,255,.55)'; g.lineWidth = (w ? 1.1 : .6) * u; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    }); });
+    on.forEach(function (j) { var a = at(j); if (!a) return; g.fillStyle = '#fff'; g.beginPath(); g.arc(a[0], a[1], 1.15 * u, 0, 7); g.fill(); });
   }
 
   // Draws the state at frame i on a canvas of W x H.
@@ -147,5 +165,5 @@
   }
   // The same result in words, for screen readers.
   function words(m) { return m.reps.map(function (r) { return 'التكرار ' + r.n + ': ' + r.time.toFixed(1) + ' ثانية' + (r.fast ? ' (سريع)' : ''); }).join('، ') + '. ' + m.say[0] + '، ' + m.say[1] + '. ' + m.notes.map(function (x) { return x[1]; }).join('. ') + '.'; }
-  window.FormHud = { effort: effort, model: model, paint: paint, words: words };
+  window.FormHud = { effort: effort, model: model, paint: paint, body: body, words: words };
 })();

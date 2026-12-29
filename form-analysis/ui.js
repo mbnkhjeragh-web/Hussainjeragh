@@ -149,7 +149,7 @@ return '<div><div class="figs">' + pose(a) + '<i></i>' + pose(b) + '</div><div c
       $('tKey').innerHTML = '<span class="key"><span><i></i>' + o.w[0] + '</span><span><i class="back2"></i>' + o.w[1] + '</span>' + (t.share < 1 ? '<span><i class="fast"></i>أسرع من المطلوب</span>' : '') + '</span>اضغط على أي عدّة لمشاهدتها في الفيديو.';
       $('nSay').textContent = o.next;
     }
-    $('cWarn').textContent = !s.count ? '' : res.quality.hiddenFrac > 0.1 ? 'جزء من الحركة كان مغطى، فتأكد من العدّ. خلّ الجهاز ما يغطي ' + ({ knee: 'رجلك', hip: 'جسمك' }[res.ex.primary] || 'ذراعك') + '.' : low && res.quality.validFrac >= 0.8 ? 'زاوية التصوير مائلة، فالنتيجة تقريبية. ' + side + ' المرة القادمة.' : low ? 'التصوير غير واضح كفاية، فالأزمنة قد لا تكون دقيقة. ' + side + ' وأعد المحاولة.' : res.ex.tested !== 'yes' ? 'هذا التمرين ما زال تحت التجربة. راجع النتيجة مع مدربك.' : '';
+    $('cWarn').textContent = !s.count ? '' : res.quality.hiddenFrac > 0.1 ? 'جزء من الحركة كان مغطى، فتأكد من العدّ. خلّ الجهاز ما يغطي ' + ({ knee: 'رجلك', hip: 'جسمك' }[res.ex.primary] || 'ذراعك') + '.' : low && res.quality.validFrac >= 0.8 ? 'مو متأكدين من العدد، فراجعه بنفسك. ' + side + ' المرة القادمة.' : low ? 'التصوير غير واضح كفاية، فالأزمنة قد لا تكون دقيقة. ' + side + ' وأعد المحاولة.' : res.ex.tested !== 'yes' ? 'هذا التمرين ما زال تحت التجربة. راجع النتيجة مع مدربك.' : '';
     $('resMuscles').innerHTML = '<div class="resfig">' + M.body('front', q) + M.body('back', q) + '</div><div><p><b>تعمل بقوة:</b> ' + M.names(q.p) + '.</p>' + (q.s.length ? '<p><b>تساعد:</b> ' + M.names(q.s) + '.</p>' : '') +
       '<p class="note co">هذه العضلات التي يستهدفها التمرين عادةً. الأداة تقيس زوايا المفاصل، ولا تقيس نشاط العضلة نفسها.</p></div>';
     mark();

@@ -64,7 +64,7 @@ Sets we counted wrong and have a video for, which is what improves the counting:
 SELECT name, tool, counted, actual, video FROM sets WHERE video IS NOT NULL AND actual IS NOT counted;
 ```
 
-The analysis does not learn by itself: these clips are used to adjust `public/analysis.js` and re-test it.
+The analysis does not learn by itself: these clips are used to adjust `public/count.js` and re-test it.
 
 ## Local run
 
@@ -80,6 +80,15 @@ in `exercises.js` (or `library.js`) that the analysis follows, `null` when a vid
 
 ### Pictures
 
-Each exercise shows a drawing of its equipment (`gear` in `library.js`, drawn in `gear.js`). To show a real photo instead,
-put a square JPEG of about 200x200 in `public/photos/` and add its name to the exercise in `library.js`:
-`"photo":"lat-pulldown.jpg"`. Exercises on the same machine can share one photo. If a photo does not load, the drawing is shown.
+Every exercise shows a picture of its kind of equipment: `public/photos/<gear>.webp` (320x320), where `gear` is the value in
+`library.js`. They are generated pictures of generic machines, not photos of a brand's own model. To show a photo of your own
+machine, put a square picture in `public/photos/` and add its name to the exercise in `library.js`: `"photo":"panatta-row.jpg"`.
+Exercises on the same machine can share one photo. If a picture does not load, the drawing in `gear.js` is shown.
+
+## Counting
+
+`count.js` counts the repetitions. It reads the movement in many ways at once (joint angles on the screen, joint angles in 3D,
+distances, body height; left, right and both), lets every reading vote for a number, and trusts each reading as much as it
+deserved on labelled sets of the same exercise. The share of the votes is the confidence: when it is low, the page asks the
+person for the number instead of stating one. `analysis.js` then times each repetition and judges closeness to failure.
+`count.js` must be loaded before `analysis.js`.
