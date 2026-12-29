@@ -309,8 +309,9 @@
       }, src = {};
       if (K.sides === 'turns') ['left', 'right'].forEach(function (sd) { var p = K.reps.filter(function (x) { return x.side === sd; }); if (p.length) src[sd] = turned({ p: p, s: p[0].s, ang: p[0].ang }); });
       else src.one = turned({ p: K.reps, s: K.s, ang: K.ang });
+      var on = 0, off = n - 1; while (on < n && !frames[on].lm) on++; while (off > on && !frames[off].lm) off--;   // when the person is on screen
       reps = K.reps.map(function (x, k) {
-        var half = (k === 0 && x.L < 0.7 * x.R && x.a <= 3) || (k === K.reps.length - 1 && x.R < 0.7 * x.L && x.c >= n - 4);   // cut off by the video: counted, but its time is unknown
+        var half = (k === 0 && x.L < 0.7 * x.R && x.a <= on + 3) || (k === K.reps.length - 1 && x.R < 0.7 * x.L && x.c >= off - 3);   // cut off by the video: counted, but its time is unknown
         return { a: x.a, b: x.b, c: x.c, half: half, arm: x.side || null, own: src[x.side || 'one'] };
       });
       // One more try after the last rep that did not get there: kept as a partial, it tells of failure.
