@@ -10,7 +10,13 @@
   let ex = null, cur = null, token = 0;
   const top = '<div class="top"><img src="logo.png" alt="Factive" height="26"><span>نسخة تجريبية</span></div>';
   const fig = id => `<svg viewBox="${MV.BOX}" data-move="${id}" aria-hidden="true">${MV.draw(id, .6)}</svg>`;
-  function show(html) { $('#view').innerHTML = top + html; scrollTo(0, 0); const h = $('#view h1'); if (h) { h.tabIndex = -1; h.style.outline = '0'; h.focus({ preventScroll: true }); } }
+  function show(html) { $('#view').innerHTML = top + html; toTop(); const h = $('#view h1'); if (h) { h.tabIndex = -1; h.style.outline = '0'; h.focus({ preventScroll: true }); } }
+  // Inside another site (see embed.js) the frame grows with the page, so that visitors never get a scroll box within a page.
+  const FRAMED = window.parent !== window; if (FRAMED) document.body.classList.add('framed');
+  const tell = m => window.parent.postMessage(Object.assign({ factiveTry: 1 }, m), '*');
+  let first = true;
+  function toTop() { if (!FRAMED) return scrollTo(0, 0); if (!first) tell({ top: 1 }); first = false; }
+  if (FRAMED) new ResizeObserver(() => tell({ height: Math.ceil($('#view').getBoundingClientRect().height) })).observe($('#view'));
   const say = t => { $('#live').textContent = t; };
 
   async function post(path, data) {
@@ -50,7 +56,7 @@
     window.Track.warm().catch(() => { });
     show(`<h1>شنو تمرينك؟</h1><p class="lead">هذي التمارين المتوفرة الحين.</p><div class="grid">${LIST.map(([id, n]) => `<button type="button" data-ex="${id}">${fig(id)}${n}</button>`).join('')}</div>
       <button type="button" class="link" id="del">احذف بياناتي وفيديوهاتي</button>`);
-    $('#view').querySelectorAll('[data-ex]').forEach(b => { b.onclick = () => { ex = b.dataset.ex; film(); }; }); $('#del').onclick = forget;
+    $('#view').querySelectorAll('[data-ex]').forEach(b => { b.onclick = () => { ex = b.dataset.ex; film(); }; }); $('#del').onclick = askForget;
   }
   function film(err) {
     const front = EX.byId(ex).view === 'front';
@@ -107,13 +113,17 @@
     };
   }
   function thanks(t) { const s = typeof t === 'string' ? t : 'شكرًا لك.'; $('#ask').innerHTML = `<p class="sent">${s}</p>`; say(s); }
+  function askForget() {
+    show(`<h1>نحذف بياناتك؟</h1><p class="lead">ينحذف اسمك ورقمك ونتائجك وفيديوهاتك من عندنا.</p><div class="two"><button type="button" class="btn" id="yesDel">إي، احذفها</button><button type="button" class="btn soft" id="noDel">لا</button></div><p class="err" id="err" role="alert"></p>`);
+    $('#noDel').onclick = pick; $('#yesDel').onclick = forget;
+  }
   async function forget() {
-    if (!window.confirm('نحذف اسمك ورقمك ونتائجك وفيديوهاتك؟')) return;
+    const b = $('#yesDel'); b.disabled = true;
     try { if (signing) await signing.catch(() => { }); if (me.id) await post('delete', { id: me.id, key: me.key }).catch(e => { if (e.status !== 401) throw e; }); me = {}; try { localStorage.removeItem(KEY); } catch { } hello(); say('انحذفت بياناتك.'); }
-    catch (e) { console.error(e); window.alert('ما قدرنا نحذفها الحين. تأكد من الإنترنت وجرّب مرة ثانية.'); }
+    catch (e) { console.error(e); b.disabled = false; $('#err').textContent = 'ما قدرنا نحذفها الحين. تأكد من الإنترنت وجرّب مرة ثانية.'; }
   }
   function player(c) {
-    const p = $('.player'), W = c.meta.width, H = c.meta.height; p.style.cssText = `aspect-ratio:${W}/${H};width:min(100%,calc(50vh*${W / H}))`;
+    const p = $('.player'), W = c.meta.width, H = c.meta.height; p.style.cssText = `aspect-ratio:${W}/${H};width:min(100%,calc(${FRAMED ? '460px' : '50vh'}*${W / H}))`;
     p.innerHTML = '<video playsinline muted preload="auto"></video><canvas></canvas><button type="button" class="play" aria-label="شغّل الفيديو"></button>';
     const v = p.querySelector('video'), cv = p.querySelector('canvas'), g = cv.getContext('2d'), b = p.querySelector('.play'), k = Math.min(1, 900 / W) * (W < 700 ? 1.5 : 1); v.src = c.url; cv.width = W * k; cv.height = H * k; let last = -1;
     const paint = () => { if (!p.isConnected) return; requestAnimationFrame(paint); const i = v.ended ? c.n - 1 : Math.min(c.n - 1, Math.floor(v.currentTime / c.meta.dt)); if (i === last) return; last = i; g.clearRect(0, 0, cv.width, cv.height); window.FormHud.paint(g, cv.width, cv.height, i, c.hud); };
@@ -125,5 +135,6 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)'); let lastT = 0;
   const tick = t => { requestAnimationFrame(tick); if (calm.matches || document.hidden || t - lastT < 50) return; lastT = t; document.querySelectorAll('svg[data-move]').forEach(s => { const r = s.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) s.innerHTML = MV.draw(s.dataset.move, MV.phase(s.dataset.move, t / 1000).t); }); };
   requestAnimationFrame(tick);
-  if (me.name && me.phone) { signUp().catch(() => { }); pick(); } else hello();
+  if (me.name && me.phone) { // signed up before, on this device
+    signUp().catch(() => { }); pick(); } else hello();
 })();

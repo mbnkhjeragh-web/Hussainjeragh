@@ -18,6 +18,38 @@ npx wrangler deploy
 
 Webinar link: add `?from=webinar`; it is saved with each sign-up in `people.source`.
 
+## Put it inside men.factive.app/factive-waitlist
+
+That page is a React app. After deploying, add this component and place `<TrainingCheck />` between the
+ذكر / أنثى choice and the footer. Use the address `wrangler deploy` printed. The tool is Arabic only, so show it
+only when the page is in Arabic.
+
+```jsx
+import { useEffect, useRef } from "react";
+
+export function TrainingCheck() {
+  const box = useRef(null);
+  useEffect(() => {
+    const s = document.createElement("script");
+    s.src = "https://factive-try.YOUR-SUBDOMAIN.workers.dev/embed.js";
+    s.async = true;
+    box.current.appendChild(s);
+    const el = box.current;
+    return () => { el.innerHTML = ""; };
+  }, []);
+  return <div ref={box} style={{ margin: "24px 0" }} />;
+}
+```
+
+On a plain HTML page the same thing is one line where the tool should appear:
+
+```html
+<script src="https://factive-try.YOUR-SUBDOMAIN.workers.dev/embed.js"></script>
+```
+
+It is up to 492 px wide, grows with its content and takes the site's light look. The page's `utm_source`
+(for example `ig`) is saved as the sign-up's source.
+
 ## Where the data is
 
 - **D1 `factive-try`**: `people` (name, phone, source) and `sets` (exercise, our count, the person's count, seconds per rep).
