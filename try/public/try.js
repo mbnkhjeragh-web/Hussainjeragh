@@ -86,14 +86,14 @@
   }
   function film(err) {
     window.Track.warm().catch(() => { });
-    show(`<h1>حط فيديو مجموعتك</h1><section class="card film">
+    show(`${err ? '<p class="oops" role="alert"></p>' : ''}<h1>حط فيديو مجموعتك</h1><section class="card film">
       <div class="shots"><figure class="yes"><img src="photos/film_ok.webp" alt="" width="480" height="640"><figcaption>كامل ومن الجنب</figcaption></figure><figure class="no"><img src="photos/film_bad.webp" alt="" width="480" height="640"><figcaption>قريب ومقصوص</figcaption></figure></div>
       <ul class="tips"><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="2"/><path d="M12 15v3M6 22l6-4 6 4"/></svg>ثبّت الهاتف</li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6v12M21 6v12M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3"/></svg>بعيد 2-3 م</li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9V4l3 2M19 15v5l-3-2M5.5 7a8 8 0 0 1 14 4M18.5 17a8 8 0 0 1-14-4"/></svg><span><bdi dir="ltr">4+</bdi> تكرارات</span></li></ul>
-      <button type="button" class="btn" id="go"><i class="cam"></i>صوّر أو اختر فيديو</button><p class="err" id="err" role="alert"></p></section>
+      <button type="button" class="btn" id="go"><i class="cam"></i>صوّر أو اختر فيديو</button></section>
       <div class="foot"><button type="button" class="link" id="who"></button><button type="button" class="link" id="del">احذف بياناتي</button></div>`);
-    $('#who').textContent = `مو ${me.name}؟`; $('#who').hidden = !me.name; $('#who').onclick = () => hello(true); $('#err').textContent = err || ''; $('#go').onclick = () => $('#file').click(); $('#del').onclick = askForget;
+    $('#who').textContent = `مو ${me.name}؟`; $('#who').hidden = !me.name; $('#who').onclick = () => hello(true); if (err) $('.oops').textContent = err; $('#go').onclick = () => $('#file').click(); $('#del').onclick = askForget;
   }
   function drop() { token++; if (clip) { if (!clip.out) window.Track.cancel(); URL.revokeObjectURL(clip.url); } clip = cur = null; }
   // Tracking does not depend on the exercise, so it starts at once and is usually well under way when the exercise is chosen.
@@ -111,14 +111,26 @@
     console.error(c.err); const m = c.err.message; drop();
     film(m === 'video' ? 'ما قدرنا نفتح الفيديو. جرّب فيديو ثاني.' : m === 'long' ? 'الفيديو طويل. خلّه أقل من دقيقتين.' : m === 'load' ? 'ما قدرنا نحمّل أداة التحليل. تأكد من الإنترنت وجرّب مرة ثانية.' : 'وقف التحليل. جرّب مرة ثانية أو فيديو أقصر.');
   }
+  // A small still of the chosen video, so that it is plain that it arrived. Without one the tick alone is shown.
+  function still(c) {
+    const put = () => { const t = $('.got .thumb'); if (t && c.still && clip === c) t.style.backgroundImage = `url(${c.still})`; };
+    if (c.still !== undefined) return put(); c.still = '';
+    const v = document.createElement('video'), end = () => { clearTimeout(stop); v.removeAttribute('src'); v.load(); }, stop = setTimeout(end, 8000);
+    v.muted = v.playsInline = true; v.preload = 'auto'; v.onerror = () => clearTimeout(stop);
+    v.onloadeddata = () => {
+      try { const k = 160 / Math.min(v.videoWidth, v.videoHeight), a = document.createElement('canvas'); a.width = v.videoWidth * k; a.height = v.videoHeight * k; a.getContext('2d').drawImage(v, 0, 0, a.width, a.height); c.still = a.toDataURL('image/jpeg', .7); put(); } catch (e) { console.error(e); }
+      v.onerror = null; end();
+    };
+    v.src = c.url + '#t=0.1';
+  }
   const row = x => `<button type="button" class="exc" data-ex="${esc(x.id)}">${GEAR.html(x)}<b dir="ltr">${esc(x.name)}</b><small>${esc(x.part)}${x.fit === 'none' ? ' · بدون تحليل' : x.fit === 'close' ? ' · تقريبي' : ''}</small></button>`;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function pick() {
-    show(`<h1>شنو التمرين؟</h1><progress id="bar" max="1"></progress><p class="note" id="pn" style="text-align:center">نحلّل الفيديو…</p>
+    show(`<div class="got"><span class="thumb"></span><div><b>اخترت الفيديو</b><small id="pn">نحلّله الحين…</small><progress id="bar" max="1"></progress></div></div><h1>شنو التمرين؟</h1>
       <input type="search" id="find" placeholder="ابحث بالعربي أو الإنجليزي" aria-label="ابحث عن التمرين" autocomplete="off"><div id="list"></div><button type="button" class="link" id="other">غيّر الفيديو</button>`);
     const list = $('#list'), home = () => { list.innerHTML = `<div class="grid">${AREAS.map(a => `<button type="button" data-area="${a}"><img src="photos/${FACE[a]}.webp" alt="" width="320" height="320">${a}<small>${LIB.filter(x => x.area === a).length} تمرين</small></button>`).join('')}</div>`; };
     const rows = (l, title) => { list.innerHTML = (title ? `<div class="arearow"><h2>${title}</h2><button type="button" data-home>كل العضلات</button></div>` : '') + (l.length ? `<div class="exs">${l.map(row).join('')}</div>` : '<p class="note" style="text-align:center;padding:16px 0">ما لقينا هالتمرين. جرّب اسم ثاني أو اختر العضلة.</p>'); };
-    home(); bar(); $('#other').onclick = () => { drop(); film(); };
+    home(); still(clip); bar(); $('#other').onclick = () => { drop(); film(); };
     $('#find').oninput = e => { const q = e.target.value.trim(); q ? rows(search(q).slice(0, 30)) : home(); };
     list.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
