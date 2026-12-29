@@ -11,7 +11,21 @@
   function effort(res) {
     var q = res.quality, r = res;
     if (q.sure === undefined && q.level === 'low' && q.validFrac >= 0.8) { r = Object.assign({}, res); r.quality = Object.assign({}, q, { level: 'medium' }); }
-    return window.FormAnalysis.effort(r);
+    var e = window.FormAnalysis.effort(r), g = growth(res); e.rise = g;
+    if (e.why || e.failed) return e;
+    if (!g) { e.zone = null; e.why = 'video'; return e; }
+    var cut = GROW[res.ex.group === 'الأرجل' ? 'lower' : 'upper'];
+    e.zone = g.x >= cut[2] ? 3 : g.x >= cut[1] ? 2 : g.x >= cut[0] ? 1 : 0; return e;
+  }
+  /* How near failure: the reps take longer as the muscle tires. The usual time early in the set (median of the first half) against the
+     time at the end (median of the last three reps, or the shorter of the last two in a short set). The whole rep is timed because that came
+     out the same on every run of a video, which the speed of the lift alone did not. The limits are the author's choice, worked out from
+     the usual ones for the speed of the lift. Slowing down on purpose looks the same. */
+  var GROW = { upper: [1.12, 1.28, 1.5], lower: [1.1, 1.2, 1.35] };
+  function growth(res) {
+    var t = timed(res).filter(function (r) { return !r.half; }).map(function (r) { return r.time; }), m = t.length; if (m < 4) return null;
+    var f = t.slice(0, Math.ceil(m / 2)).sort(function (a, b) { return a - b; }), from = (f[(f.length - 1) >> 1] + f[f.length >> 1]) / 2, to = m < 6 ? Math.min(t[m - 1], t[m - 2]) : median(t.slice(-3));
+    return from > 0 && to > 0.7 * from ? { from: from, to: to, x: to / from } : null;
   }
   function median(a) { var b = a.slice().sort(function (x, y) { return x - y; }); return b.length ? b[Math.floor((b.length - 1) / 2)] : NaN; }
   function clean(a, w) { return a.map(function (v, i) { return median(a.slice(Math.max(0, i - w), i + w + 1).filter(isFinite)); }); }
@@ -75,12 +89,18 @@
     return [C.mid, 'ارتفعت عن المقعد في ' + (m === count && m > 1 ? 'كل التكرارات' : m > 3 ? m + ' من ' + count + ' تكرارات' : 'التكرار ' + q.join(' و'))];
   }
 
-  // Everything the drawing needs, worked out once per analysis.
-  function model(res) {
-    var e = effort(res), S = res.series.t, reps = res.reps.filter(function (r) { return r.include; }), ck = clock(res, reps);
+  // The counted reps with their times.
+  function timed(res) {
+    var S = res.series.t, reps = res.reps.filter(function (r) { return r.include; }), ck = clock(res, reps);
     var list = reps.map(function (r, k) { return { n: k + 1, a: ck[k].a, b: ck[k].b, half: !!r.half, time: one(S[ck[k].b] - S[ck[k].a]) }; });
     // Holding the weight still before the first rep, or after the last one, is not part of its time.
     if (list.length > 3) { var typ = median(list.map(function (r) { return r.time; })); [list[0], list[list.length - 1]].forEach(function (r) { if (r.time > 2.5 * typ) r.half = true; }); }
+    return list;
+  }
+
+  // Everything the drawing needs, worked out once per analysis.
+  function model(res) {
+    var e = effort(res), S = res.series.t, reps = res.reps.filter(function (r) { return r.include; }), list = timed(res);
     var whole = list.filter(function (r) { return !r.half; }), usual = median(whole.slice(0, Math.max(1, Math.ceil(whole.length / 2))).map(function (r) { return r.time; })), fast = 0;
     list.forEach(function (r) { r.fast = !r.half && r.time < LEAST; if (r.fast) fast++; r.color = r.half ? '#d3d6dc' : r.fast ? C.mid : C.good; });
     // Two short lines under the main sentence: the speed, and whether the body stayed still (only where the exercise asks for it).

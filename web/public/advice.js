@@ -6,7 +6,7 @@
   // The numbers of a set, in the shape a real app would save.
   function facts(res) {
     var m = window.FormHud.model(res), e = window.FormHud.effort(res), fast = m.reps.filter(function (r) { return r.fast; }).length;
-    return { reps: m.reps.length, times: m.reps.map(function (r) { return r.time; }), fast: fast, zone: e.zone, failed: !!e.failed, seat: m.seat && m.seat.known ? m.seat.reps : null,
+    return { reps: m.reps.length, times: m.reps.map(function (r) { return r.time; }), cut: m.reps.map(function (r) { return r.half; }), fast: fast, zone: e.zone, failed: !!e.failed, seat: m.seat && m.seat.known ? m.seat.reps : null,
       clear: res.quality.level !== 'low', view: res.ex.view === 'front' ? 'من الأمام' : 'من الجنب', each: res.quality.sides === 'turns' ? res.quality.each : null,
       one: /^[LR]$/.test(res.quality.sides) && /curl|raise|overhead/.test(res.ex.id) && res.ex.primary !== 'knee',   // only one arm was seen working; the other may be hidden
        avg: mid(m.reps.filter(function (r) { return !r.half; }).map(function (r) { return r.time; })), tested: res.ex.tested === 'yes' };

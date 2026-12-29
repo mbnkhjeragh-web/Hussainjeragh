@@ -137,9 +137,16 @@
       <div class="${!t ? 'none' : slow ? 'good' : 'mid'}"><small>مدة التكرار</small>${t ? `<b>${f.avg.toFixed(1)}<i>ث</i></b>` : '<b class="t">غير معروفة</b>'}<span>${!t ? '&nbsp;' : f.fast ? f.fast === f.reps ? 'كلها سريعة' : f.fast + ' سريعة' : 'سرعة صحيحة'}</span></div>
       <div class="${z === null ? 'none' : z >= 2 ? 'good' : 'mid'}"><small>قرب الفشل</small><b class="t">${z === null ? 'غير معروف' : NEAR[z]}</b><span class="meter" aria-hidden="true">${[0, 1, 2, 3].map(k => `<i${z !== null && k <= z ? ' class="on"' : ''}></i>`).join('')}</span></div></div>`;
   }
+  // The time of every rep as a bar: bars that grow towards the end mean that the muscle is getting close to failure.
+  const GROWS = ['وقتك ثابت، يعني بعيد عن الفشل', 'وقتك بدأ يزيد، يعني بديت تتعب', 'وقتك يزيد، يعني قربت من الفشل', 'وقتك زاد وايد، وصلت للفشل تقريبًا'];
+  function bars(c) {
+    const f = c.f, n = f.reps, z = f.zone; if (z === null || !(f.clear || f.told) || (c.actual && c.actual !== n) || f.each || n < 4 || n > 20) return '';
+    const top = Math.max(...f.times.filter((t, i) => !f.cut[i])), hot = z ? n - 3 : n;
+    return `<div class="grow ${z >= 2 ? 'good' : z ? 'mid' : ''}"><small>وقت كل تكرار (ثانية)</small><div class="bars${n > 12 ? ' many' : ''}">${f.times.map((t, i) => `<span${f.cut[i] ? ' class="cut"' : i >= hot ? ' class="hot"' : ''}><em>${f.cut[i] ? '' : t.toFixed(1)}</em><i style="height:${Math.round(8 + 56 * Math.min(1, t / top))}px"></i></span>`).join('')}</div><p>${GROWS[z]}</p></div>`;
+  }
   function verdict(c) {
     const a = word(c), s = $('#say'); s.className = 'card say ' + a.tone;
-    s.innerHTML = `<h1>${a.title}</h1><p>${a.next}</p>${c.f && c.f.reps ? tiles(c) + '<button type="button" class="fix" id="fix">العدد مو صحيح؟</button>' : ''}`;
+    s.innerHTML = `<h1>${a.title}</h1><p>${a.next}</p>${c.f && c.f.reps ? tiles(c) + bars(c) + '<button type="button" class="fix" id="fix">العدد مو صحيح؟</button>' : ''}`;
     if ($('#fix')) $('#fix').onclick = () => correct(c); return a;
   }
   function result() {
