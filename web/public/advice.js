@@ -1,0 +1,41 @@
+/* Turns one analysed set into the reply the trainee reads at once, and decides whether a coach has to look.
+   The rules are coaching defaults, all in this file, meant to be changed by the head coach. */
+(function () {
+  'use strict';
+  function mid(a) { a.sort(function (x, y) { return x - y; }); return a.length ? a[(a.length - 1) >> 1] : null; }
+  // The numbers of a set, in the shape a real app would save.
+  function facts(res) {
+    var m = window.FormHud.model(res), e = window.FormHud.effort(res), fast = m.reps.filter(function (r) { return r.fast; }).length;
+    return { reps: m.reps.length, times: m.reps.map(function (r) { return r.time; }), fast: fast, zone: e.zone, failed: !!e.failed, seat: m.seat && m.seat.known ? m.seat.reps : null,
+      clear: res.quality.level !== 'low', view: res.ex.view === 'front' ? 'من الأمام' : 'من الجنب', each: res.quality.sides === 'turns' ? res.quality.each : null,
+      one: /^[LR]$/.test(res.quality.sides) && /curl|raise|overhead/.test(res.ex.id) && res.ex.primary !== 'knee',   // only one arm was seen working; the other may be hidden
+       avg: mid(m.reps.filter(function (r) { return !r.half; }).map(function (r) { return r.time; })), tested: res.ex.tested === 'yes' };
+  }
+  // f = facts, reps = the count after any correction, lo-hi = the target range.
+  function advise(f, reps, lo, hi) {
+    // When the person counted otherwise, our reading of how near failure they were does not hold either.
+    // Arms taking turns: the weight is judged by the repetitions of one arm, whichever way the person counts them.
+    var half = f.each ? f.reps / 2 : null, own = half !== null && Math.abs(reps - half) <= 1, per = half === null || own ? reps : Math.round(reps / 2);
+    var a = { tone: 'good', title: '', next: '', coach: false, why: '' }, zone = Math.abs(reps - f.reps) > 1 && !own ? null : f.zone, hard = zone !== null && zone >= 2, off = f.seat ? f.seat.length : 0;
+    if (!f.reps) return { tone: 'none', title: 'ما قدرنا نحسب التكرارات', next: 'صوّر مرة ثانية ' + (f.view || 'من الجنب') + '، وجسمك كامل.', coach: false, why: 'الفيديو غير واضح' };
+    // An unsure count is no ground for advice about the weight.
+    if (!f.clear && reps === f.reps && !f.told) return { tone: 'none', title: 'العدد تقريبي', next: 'المرة الجاية صوّر ' + (f.view || 'من الجنب') + '، وجسمك كامل.', coach: true, why: 'التصوير مو واضح كفاية' };
+    if (off >= 2) { a.tone = 'bad'; a.title = 'ثبّت جلستك على المقعد'; a.next = 'نفس الوزن أو أخف شوي، وخلّ ظهرك وجلستك ثابتين.'; a.why = 'ارتفع عن المقعد في ' + off + ' تكرارات'; a.coach = true; }
+    else if (f.fast >= Math.max(2, f.reps / 3)) { a.tone = 'mid'; a.title = 'تمهّل أكثر'; a.next = 'نفس الوزن، وخذ ثانيتين أو أكثر في كل تكرار.'; a.why = 'سريع في ' + f.fast + ' من ' + f.reps; }
+    else if (zone === null) { a.tone = 'none'; a.title = 'سرعتك ممتازة'; a.next = per < 4 ? 'صوّر المجموعة كاملة عشان نعرف قربك من الفشل العضلي.' : 'كمّل بنفس الوزن.'; }
+    else if (hard && per < lo) { a.tone = 'mid'; a.title = 'الوزن ثقيل عليك'; a.next = 'نزّل الوزن شوي لين توصل ' + lo + ' تكرارات على الأقل.'; }
+    else if (hard && per >= hi) { a.title = 'ممتاز، جاهز لوزن أعلى'; a.next = 'زيد الوزن شوي في المجموعة الجاية.'; }
+    else if (hard) { a.title = 'مجموعة ممتازة'; a.next = 'كمّل بنفس الوزن، وحاول تزيد تكرار.'; }
+    else if (per >= hi) { a.tone = 'mid'; a.title = 'الوزن خفيف عليك'; a.next = 'زيد الوزن في المجموعة الجاية.'; }
+    else { a.tone = 'mid'; a.title = 'تقدر تعطي أكثر'; a.next = 'نفس الوزن، وكمّل لين يصير الرفع بطيء وصعب.'; }
+    if (!f.clear) { a.coach = true; a.why = a.why || 'التصوير مو واضح كفاية'; }
+    return a;
+  }
+  // A first draft for the coach, to send as it is or to change.
+  function draft(q) {
+    if (q.reason === 'pain') return 'وقّف هالتمرين اليوم. وين مكان الألم بالضبط، ومتى يطلع لك؟';
+    if (q.reason === 'ask') return 'شفت المجموعة. ' + q.next;
+    return (q.title ? q.title + '. ' : '') + q.next;
+  }
+  window.Advice = { facts: facts, advise: advise, draft: draft };
+})();
