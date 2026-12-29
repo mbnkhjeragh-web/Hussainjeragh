@@ -4,7 +4,7 @@
   'use strict';
   const OWN = ['ab_hip', 'pullover', 'fly_down', 'dip', 'press_down', 'upright_row'];   // no drawn figure for these yet
   const $ = s => document.querySelector(s), EX = window.FormExercises, MV = Object.assign({ has: id => !!EX.byId(id) && !OWN.includes(id) }, window.FormMoves), KEY = 'factive-try';
-  const LIB = window.FactiveLibrary, AREAS = ['صدر', 'ظهر', 'أكتاف', 'بايسبس وسواعد', 'ترايسبس', 'أرجل', 'أرداف', 'بطن'];
+  const LIB = window.FactiveLibrary, GEAR = window.FactiveGear, AREAS = ['صدر', 'ظهر', 'أكتاف', 'بايسبس وسواعد', 'ترايسبس', 'أرجل', 'أرداف', 'بطن'];
   // The database is in English; people also type the Arabic names.
   const WORDS = [['سكوات|القرفصاء', 'squat'], ['بنش|بنج', 'bench'], ['ضغط ارضي|بوش ?اب', 'push up'], ['عقله|بول ?اب', 'pull'], ['ديدليفت|رفعه مميته', 'deadlift'], ['لانج|طعن', 'lunge'], ['هيب ?ثرست', 'hip thrust'], ['ليق ?برس|ليج ?برس', 'leg press'], ['ليق ?كيرل|ليج ?كيرل', 'leg curl'], ['اكستنشن|تمديد', 'extension'], ['بايسبس|باي', 'curl'], ['ترايسبس|تراي', 'tricep'], ['رفرفه|رفع جانبي', 'lateral raise'], ['رفع امامي', 'front raise'], ['كتف|اكتاف', 'shoulder'], ['سحب|لات', 'pulldown'], ['تجديف|رو', 'row'], ['بلانك', 'plank'], ['ديبس|متوازي', 'dip'], ['ترابيس|شراق', 'shrug'], ['بطات|سمانه|كاف', 'calf'], ['تفتيح|فلاي', 'fly'], ['كرنش|طحن', 'crunch'], ['دمبل', 'dumbbell'], ['بار', 'bar'], ['كيبل', 'cable'], ['سميث', 'smith'], ['جهاز', 'machine'], ['صدر', 'chest']];
   const plain = t => t.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[-’']/g, ' ').replace(/\s+/g, ' ').trim();
@@ -87,7 +87,7 @@
     console.error(c.err); const m = c.err.message; drop();
     film(m === 'video' ? 'ما قدرنا نفتح الفيديو. جرّب فيديو ثاني.' : m === 'long' ? 'الفيديو طويل. خلّه أقل من دقيقتين.' : m === 'load' ? 'ما قدرنا نحمّل أداة التحليل. تأكد من الإنترنت وجرّب مرة ثانية.' : 'وقف التحليل. جرّب مرة ثانية أو فيديو أقصر.');
   }
-  const row = x => `<button type="button" class="pickrow" data-ex="${esc(x.id)}"><b dir="ltr">${esc(x.name)}</b><small>${esc(x.part)}${x.fit === 'none' ? ' · بدون تحليل' : x.fit === 'close' ? ' · تحليل تقريبي' : ''}</small></button>`;
+  const row = x => `<button type="button" class="pickrow" data-ex="${esc(x.id)}">${GEAR.html(x)}<span><b dir="ltr">${esc(x.name)}</b><small>${esc(x.part)}${x.fit === 'none' ? ' · بدون تحليل' : x.fit === 'close' ? ' · تحليل تقريبي' : ''}</small></span></button>`;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function pick() {
     show(`<h1>شنو التمرين؟</h1><progress id="bar" max="1"></progress><p class="note" id="pn" style="text-align:center">نحلّل الفيديو. خلّ الصفحة مفتوحة.</p>
@@ -96,6 +96,8 @@
     const rows = (l, title) => { list.innerHTML = (title ? `<div class="arearow"><h2>${title}</h2><button type="button" data-home>كل العضلات</button></div>` : '') + (l.length ? l.map(row).join('') : '<p class="note" style="text-align:center;padding:16px 0">ما لقينا هالتمرين. جرّب اسم ثاني أو اختر العضلة.</p>'); };
     home(); bar(); $('#other').onclick = () => { drop(); film(); };
     $('#find').oninput = e => { const q = e.target.value.trim(); q ? rows(search(q).slice(0, 30)) : home(); };
+    // a photo that does not load gives way to the drawing
+    list.addEventListener('error', e => { const b = e.target.closest('[data-ex]'); if (b) e.target.outerHTML = GEAR.svg(LIB.find(x => x.id === b.dataset.ex).gear); }, true);
     list.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.area) { $('#find').value = ''; rows(LIB.filter(x => x.area === b.dataset.area).sort((p, q) => RANK[p.fit] - RANK[q.fit]), b.dataset.area); }
@@ -116,7 +118,7 @@
   function result() {
     const c = cur, got = c.f && c.f.reps, a = c.f ? window.Advice.advise(c.f, c.f.reps, 6, 12) : { tone: 'none', title: 'هالتمرين ما نحلله بالفيديو للحين', next: 'حركته ما تبين زين للكاميرا. عطنا العدد والفيديو، وبيساعدنا نضيفه.' };
     show(`<section class="card say ${a.tone}"><h1 style="color:var(--c);margin:0">${a.title}</h1><p>${a.next}</p></section>${got ? '<div class="player"></div>' : ''}<section class="card ask" id="ask"></section>
-      <div class="chosen"><span dir="ltr">${esc(c.x.name)}</span><button type="button" id="change">غيّر التمرين</button></div>
+      <div class="chosen">${GEAR.html(c.x)}<span dir="ltr">${esc(c.x.name)}</span><button type="button" id="change">غيّر التمرين</button></div>
       <button type="button" class="btn ${got ? 'line' : ''}" id="again">صوّر مجموعة ثانية</button>${c.f ? `<p class="note" style="text-align:center">${c.x.fit === 'close' ? 'تحليل هالتمرين تقريبي للحين.' : 'نتيجة تقريبية من الفيديو.'} ما تغني عن المدرب.</p>` : ''}`);
     say(a.title); $('#again').onclick = () => { drop(); film(); }; $('#change').onclick = () => { cur = null; pick(); };
     if (got) { player(c); askCount(c); } else askActual(c);

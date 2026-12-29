@@ -77,3 +77,9 @@ npx wrangler dev
 
 `public/library.js` is a copy of the Factive database. When the database changes, update it there: `tool` is the movement
 in `exercises.js` (or `library.js`) that the analysis follows, `null` when a video cannot show it.
+
+### Pictures
+
+Each exercise shows a drawing of its equipment (`gear` in `library.js`, drawn in `gear.js`). To show a real photo instead,
+put a square JPEG of about 200x200 in `public/photos/` and add its name to the exercise in `library.js`:
+`"photo":"lat-pulldown.jpg"`. Exercises on the same machine can share one photo. If a photo does not load, the drawing is shown.
